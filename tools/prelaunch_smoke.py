@@ -76,7 +76,7 @@ def resolve_settings(args: argparse.Namespace) -> tuple[str, str, str, list[str]
     if not server_url:
         server_url = "http://127.0.0.1:8096" if normalize_server_type(server_type) == "jellyfin" else "http://127.0.0.1:32400"
 
-    token = media_token_from_environment(server_type) or config.get("media_server_token")
+    token = config.get("media_server_token") or media_token_from_environment(server_type)
     if not token or not str(token).strip():
         raise SmokeConfigurationError(
             "no media-server token found; set SPOOL_MEDIA_TOKEN, use the server-specific token environment variable, or pass --config"

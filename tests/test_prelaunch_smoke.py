@@ -126,6 +126,18 @@ class PrelaunchSmokeTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertNotIn("integration-token", stdout.getvalue())
 
+    def test_config_token_wins_over_environment_like_the_app(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "config.json"
+            config.write_text(json.dumps({"media_server_type": "plex", "media_server_url": "http://127.0.0.1:32400", "media_server_token": "saved-token"}), encoding="utf-8")
+            args = argparse.Namespace(server_type=None, server_url=None, config=str(config))
+            with unittest.mock.patch.dict("os.environ", {"SPOOL_MEDIA_TOKEN": "env-token"}):
+                _server_type, _server_url, token, _warnings = smoke.resolve_settings(args)
+            self.assertEqual(token, "saved-token")
+
+
     def test_config_loader_rejects_invalid_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "config.json"
