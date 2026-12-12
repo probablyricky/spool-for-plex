@@ -48,7 +48,7 @@ def letterboxd_csv(watch_journal: list[dict[str, Any]], bookmarks: list[dict[str
         rows.append(
             [
                 "",
-                item.get("media_title") or item.get("title") or "Unknown title",
+                (item.get("title") if item.get("media_type") == "episode" else item.get("media_title") or item.get("title")) or "Unknown title",
                 item.get("year") or "",
                 "",
                 date,

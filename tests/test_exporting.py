@@ -63,6 +63,23 @@ class ExportTests(unittest.TestCase):
         self.assertIn("Example Movie,2024", lines[1])
         self.assertIn("Example Movie,2024", lines[2])
 
+    def test_episode_export_keeps_show_identity(self):
+        csv_text = letterboxd_csv(
+            [
+                {
+                    "event": "media_finished",
+                    "rating_key": "ep1",
+                    "title": "Harbor Lights S01E02 “The Keeper”",
+                    "media_title": "The Keeper",
+                    "year": 2026,
+                    "media_type": "episode",
+                    "created_at": 1770000000,
+                }
+            ],
+            [],
+        )
+        self.assertIn("Harbor Lights S01E02", csv_text)
+
 
 if __name__ == "__main__":
     unittest.main()

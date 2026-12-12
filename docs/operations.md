@@ -20,7 +20,7 @@ PYTHONPATH=src python3 run_broker.py --once
 Runtime data lives in the Docker volume or platform data directory. Before an upgrade, back it up:
 
 ```bash
-docker run --rm -v spool-for-plex_spoolie-data:/data -v "$PWD:/backup" alpine tar czf /backup/spoolie-data-backup.tgz -C /data .
+docker compose exec -T spool tar czf - -C /data . > spoolie-data-backup.tgz
 ```
 
 To roll back, check out the previous version, rebuild, and restore the backup only if the new version cannot read the state.
