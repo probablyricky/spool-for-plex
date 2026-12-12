@@ -1,0 +1,17 @@
+<MediaContainer size="1">
+  <Video ratingKey="22001"
+         key="/library/metadata/22001"
+         guid="plex://episode/example"
+         type="episode"
+         title="The One With the Example"
+         grandparentTitle="Example Show"
+         parentIndex="2"
+         index="7"
+         year="2024"
+         duration="2640000"
+         viewOffset="610000"
+         librarySectionTitle="TV Shows">
+    <Player uuid="example-player" state="paused" title="Living Room" />
+    <User id="1" title="DemoUser" />
+  </Video>
+</MediaContainer>

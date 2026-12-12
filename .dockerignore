@@ -1,0 +1,14 @@
+.git
+.github
+.pytest_cache
+__pycache__
+*.pyc
+.env
+config.json
+state.json
+outbox.jsonl
+PAIRING_CODE.txt
+WEB_URL.txt
+.ruff_cache
+*.pem
+*.key

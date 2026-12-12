@@ -1,0 +1,4 @@
+# Minimal lint: pyflakes-class errors only (undefined names, unused imports).
+# Deliberately small — catches real bugs without style-churn noise.
+[lint]
+select = ["F"]

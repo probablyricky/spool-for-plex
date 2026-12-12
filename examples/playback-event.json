@@ -1,0 +1,54 @@
+{
+  "kind": "playback_event",
+  "event": "media_paused",
+  "dedup_key": "media_paused:15070:36",
+  "playback": {
+    "media_type": "movie",
+    "title": "Home Alone 2: Lost in New York",
+    "rating_key": "15070",
+    "guid": "plex://movie/example",
+    "state": "paused",
+    "view_offset_ms": 1089000,
+    "duration_ms": 7200447,
+    "observed_at": 1796800000.0,
+    "year": 1992,
+    "display_title": "Home Alone 2: Lost in New York (1992)",
+    "position_label": "18:09 of 2:00:00",
+    "percent_complete": 15.12,
+    "external_guids": {
+      "imdb": "imdb://tt0104431",
+      "tmdb": "tmdb://772"
+    }
+  },
+  "previous_playback": {
+    "media_type": "movie",
+    "title": "Home Alone 2: Lost in New York",
+    "rating_key": "15070",
+    "guid": "plex://movie/example",
+    "state": "playing",
+    "view_offset_ms": 1084000,
+    "duration_ms": 7200447,
+    "observed_at": 1796799995.0,
+    "year": 1992,
+    "external_guids": {
+      "imdb": "imdb://tt0104431",
+      "tmdb": "tmdb://772"
+    }
+  },
+  "spoiler_boundary": {
+    "mode": "strict_no_spoilers",
+    "available": true,
+    "rating_key": "15070",
+    "max_plot_offset_ms": 1089000,
+    "position_label": "18:09",
+    "duration_ms": 7200447,
+    "percent_complete": 15.12,
+    "observed_at": 1796800000.0,
+    "staleness_seconds": 0
+  },
+  "telegram_notify": {
+    "chat_id": 123456789
+  },
+  "source": "spool-for-plex-broker",
+  "schema_version": 1
+}
