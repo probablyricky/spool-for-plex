@@ -31,7 +31,7 @@ REQUIRED_ARCHIVE_FILES = {
     "spool-for-plex/docker-compose.yml",
     "spool-for-plex/config.example.json",
     "spool-for-plex/docs/setup.md",
-    "spool-for-plex/docs/gumroad/customer-install.md",
+    "spool-for-plex/docs/launch/install.md",
     "spool-for-plex/tools/prelaunch_smoke.py",
 }
 FORBIDDEN_ARCHIVE_PARTS = {".git", ".env", ".env.local", "__pycache__", ".pytest_cache", ".ruff_cache"}
@@ -67,7 +67,7 @@ def verify_archive(path: Path) -> list[str]:
         names = archive.namelist()
         missing = sorted(REQUIRED_ARCHIVE_FILES.difference(names))
         if missing:
-            errors.append("missing required customer files: " + ", ".join(missing))
+            errors.append("missing required user files: " + ", ".join(missing))
         forbidden = [
             name
             for name in names

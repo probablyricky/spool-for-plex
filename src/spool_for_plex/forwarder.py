@@ -1,4 +1,4 @@
-"""Optional forwarding of compact events to a customer-owned webhook."""
+"""Optional forwarding of compact events to a user-owned webhook."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class WebhookForwardError(RuntimeError):
 
 
 class NullForwarder:
-    """No-op lane used when the customer has not configured an automation webhook."""
+    """No-op lane used when the user has not configured an automation webhook."""
 
     available = False
 

@@ -1,6 +1,6 @@
 # Spool for Plex
 
-Spool for Plex is a local-first second screen for movie night. It watches playback on your own Plex or Jellyfin server, answers spoiler-safe questions beside the TV, and turns a phone into a cinematic companion without sending your library to a hosted service.
+Spool for Plex is a free, open-source, local-first second screen for movie night. It watches playback on your own Plex or Jellyfin server, answers spoiler-safe questions beside the TV, and turns a phone into a cinematic companion without sending your library to a hosted service.
 
 ![Phone-sized Spool second screen](docs/images/second-screen-mobile.png)
 
@@ -76,7 +76,7 @@ While something is playing, the phone interface shows:
 - reaction bookmarks and a local watch journal
 - responsive portrait, landscape, tablet, and compact Picture-in-Picture-friendly layouts
 
-Local instant answers do not require AI. Recap and scene explanations need subtitles plus either local Ollama or an OpenAI-compatible provider. Sensitive-content checks need a DoesTheDogDie API key. Questions outside those lanes can be forwarded to a customer-owned automation webhook when one is configured; otherwise the app says plainly what is missing instead of silently failing.
+Local instant answers do not require AI. Recap and scene explanations need subtitles plus either local Ollama or an OpenAI-compatible provider. Sensitive-content checks need a DoesTheDogDie API key. Questions outside those lanes can be forwarded to a user-owned automation webhook when one is configured; otherwise the app says plainly what is missing instead of silently failing.
 
 ## Configuration and privacy
 
@@ -95,7 +95,7 @@ Security model:
 - LAN access is opt-in and still requires the random access token
 - no public tunnel or port-forwarding is created
 - media-server tokens stay in the local broker process/config
-- playback telemetry stays local; only compact user-triggered events leave when a customer configures the optional webhook
+- playback telemetry stays local; only compact user-triggered events leave when a user configures the optional webhook
 - artwork proxying is restricted to media-server metadata paths
 - setup is rejected for URLs with embedded credentials or non-HTTP schemes
 
@@ -128,14 +128,18 @@ docs/                     setup, security, launch, and operations guides
 examples/                 sample payloads used by parser tests
 ```
 
+## Support the project
+
+Spool is free and open source. If it saves your movie night, optional support can be offered through GitHub Sponsors or Ko-fi once the owner enables those accounts; no feature is paywalled and no payment is required.
+
 ## Product launch material
 
-- [Gumroad launch kit](docs/gumroad/README.md) — ready-to-paste listing, real UI assets, buyer install guide, and go-live checklist
-- [Beginner launch and monetization playbook](docs/launch-playbook.md)
-- [Customer setup guide](docs/setup.md)
+- [Free open-source launch kit](docs/launch/README.md) — real UI assets, install guide, release notes, Reddit drafts, and go-live checklist
+- [Beginner launch playbook](docs/launch-playbook.md)
+- [User setup guide](docs/setup.md)
 - [Security and privacy model](docs/security.md)
 - [Operations and troubleshooting](docs/operations.md)
 
 ## License
 
-Proprietary commercial source-available license — see [LICENSE](LICENSE). The license is intentionally simple for a paid consumer download, but it is not legal advice; have counsel review it before a public commercial launch.
+MIT license — see [LICENSE](LICENSE). The license does not grant rights to Plex, Jellyfin, DoesTheDogDie, or Spool trademarks.

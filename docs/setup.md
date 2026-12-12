@@ -1,4 +1,4 @@
-# Customer setup guide
+# User setup guide
 
 This guide assumes no programming experience. The goal is simple: get Spool running on the computer that already runs Plex or Jellyfin, then open it on a phone.
 
@@ -16,7 +16,9 @@ docker --version
 docker compose version
 ```
 
-## 2. Start Spool
+## 2. Download and start Spool
+
+Download `spool-for-plex-0.1.0.zip` from the GitHub release, then:
 
 ```bash
 unzip spool-for-plex-0.1.0.zip
@@ -30,7 +32,7 @@ Leave this window running. In that window, copy the exact `First-run setup` link
 http://127.0.0.1:8787/setup?setup_nonce=...
 ```
 
-If you already closed the startup output, run `docker compose logs spool-for-plex` in another terminal and copy the newest full setup link.
+If you already closed the startup output, run `docker compose logs spool` in another terminal and copy the newest full setup link.
 
 If the computer is a server without a browser, use SSH port forwarding instead of exposing setup publicly:
 
