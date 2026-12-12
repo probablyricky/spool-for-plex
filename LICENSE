@@ -1,0 +1,27 @@
+Spool for Plex Commercial Source-Available License
+Version 0.1.0
+
+Copyright (c) 2026 Spool for Plex contributors
+
+Permission is granted to the individual or organization that lawfully obtains a
+copy of this software to install and use it for personal, non-commercial media
+companion purposes, subject to these conditions:
+
+1. No redistribution. You may not publish, share, sublicense, sell, rent, or
+   distribute copies or substantial portions of the software except as part of
+   a distribution explicitly authorized by the copyright holder.
+2. No competing hosted service. You may not use the software to operate a
+   commercial hosted companion service for third parties without written
+   permission from the copyright holder.
+3. No trademark use. This license does not grant permission to use the names,
+   logos, or trademarks of the copyright holder, Plex, Jellyfin,
+   DoesTheDogDie, or any other third party.
+4. Copies must preserve this license and copyright notice.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

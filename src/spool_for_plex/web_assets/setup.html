@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090911">
+  <title>Spool for Plex setup</title>
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 25% 0%,#34255f 0,#090911 48%,#050508 100%)}
+    .setup-shell{width:min(680px,100%);border:1px solid rgba(255,255,255,.14);border-radius:32px;padding:clamp(24px,5vw,44px);background:rgba(12,12,20,.84);box-shadow:0 30px 90px rgba(0,0,0,.5);backdrop-filter:blur(22px)}
+    .eyebrow{color:#a99dff;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+    h1{font-size:clamp(2rem,8vw,4rem);line-height:.95;margin:.35rem 0 1rem;letter-spacing:-.055em}
+    .lede{color:#c8c5d9;font-size:1.05rem;line-height:1.55;margin-bottom:28px}
+    form{display:grid;gap:18px}.field{display:grid;gap:8px}label{font-weight:750;color:#fff}.hint{font-size:.86rem;color:#9f9bad;line-height:1.4}
+    input,select{box-sizing:border-box;width:100%;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.07);color:#fff;padding:14px 15px;font:inherit;outline:none}input:focus,select:focus{border-color:#a99dff;box-shadow:0 0 0 4px rgba(128,103,255,.18)}
+    select option{color:#111}.check{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(255,255,255,.06)}.check input{width:auto;margin-top:4px}
+    button{border:0;border-radius:18px;padding:15px 18px;background:linear-gradient(135deg,#9d8cff,#ff8f70);color:#08070d;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 14px 34px rgba(157,140,255,.25)}
+    .secure{display:flex;gap:10px;align-items:center;color:#b8f0ce;font-size:.9rem;margin-top:20px}.error{color:#ffb0a6}.footnote{color:#827d94;font-size:.82rem;line-height:1.45}
+  </style>
+</head>
+<body>
+  <main class="setup-shell">
+    <div class="eyebrow">first-run setup</div>
+    <h1>Make movie night feel magical.</h1>
+    <p class="lede">Connect Spool to Plex or Jellyfin. Setup takes about two minutes and keeps your media-server token on this machine.</p>
+    <form id="setup-form" method="post" action="/api/setup">
+      <input type="hidden" name="setup_nonce" value="__SETUP_NONCE__">
+      <div class="field">
+        <label for="server_type">Media server</label>
+        <select id="server_type" name="server_type">
+          <option value="plex">Plex</option>
+          <option value="jellyfin">Jellyfin</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="server_url">Server address</label>
+        <input id="server_url" name="server_url" type="url" required value="__SERVER_URL__" placeholder="http://127.0.0.1:32400" autocomplete="off">
+        <div class="hint">Direct install: Plex is usually <code>http://127.0.0.1:32400</code> and Jellyfin <code>http://127.0.0.1:8096</code>. Docker install with the media server on the host: use <code>http://host.docker.internal:32400</code> or <code>http://host.docker.internal:8096</code>.</div>
+      </div>
+      <div class="field">
+        <label for="token">API token</label>
+        <input id="token" name="token" type="password" autocomplete="off" placeholder="Paste the token, or leave blank for same-machine Plex auto-detection">
+        <div class="hint">A direct install on the same machine as Plex can often use auto-detection. Otherwise follow Plex’s <a href="https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/" target="_blank" rel="noreferrer">X-Plex token steps</a>; in Jellyfin open Dashboard → API Keys. Stored only in the local private config file, never printed in logs.</div>
+      </div>
+      <div class="field">
+        <label for="ai_base_url">Optional AI endpoint</label>
+        <input id="ai_base_url" name="ai_base_url" type="url" autocomplete="off" value="__AI_BASE_URL__" placeholder="http://127.0.0.1:11434/v1">
+        <div class="hint">Use a local Ollama OpenAI-compatible endpoint for the most private recap/explain feature, or a hosted compatible endpoint. In Docker, use <code>http://host.docker.internal:11434/v1</code> when Ollama runs on the host.</div>
+      </div>
+      <div class="field">
+        <label for="ai_model">Optional AI model</label>
+        <input id="ai_model" name="ai_model" autocomplete="off" value="__AI_MODEL__" placeholder="llama3.2:3b">
+      </div>
+      <div class="field">
+        <label for="ai_api_key">AI API key <span class="hint">(usually blank for local Ollama)</span></label>
+        <input id="ai_api_key" name="ai_api_key" type="password" autocomplete="off" placeholder="Only if your provider needs one">
+      </div>
+      <div class="field">
+        <label for="dtdd_api_key">Sensitive-content API key <span class="hint">(optional)</span></label>
+        <input id="dtdd_api_key" name="dtdd_api_key" type="password" autocomplete="off" placeholder="DoesTheDogDie API key">
+        <div class="hint">Enables community-reported content warnings. You can add it later.</div>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="allow_lan" value="yes">
+        <span><strong>Let my phone open the second screen on this home network.</strong><br><span class="hint">Turn this on if your phone is not on the same computer. Docker users must also publish the port intentionally; the screen still uses its private access token.</span></span>
+      </label>
+      <p class="error" id="setup-error" role="alert" hidden></p>
+      <button type="submit" id="setup-submit">Test connection and finish setup</button>
+    </form>
+    <script>
+      const form = document.getElementById("setup-form");
+      const errorBox = document.getElementById("setup-error");
+      const submitButton = document.getElementById("setup-submit");
+      const originalButtonText = submitButton.textContent;
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        errorBox.hidden = true;
+        submitButton.disabled = true;
+        submitButton.textContent = "Testing connection…";
+        const data = Object.fromEntries(new FormData(form).entries());
+        try {
+          const response = await fetch("/api/setup", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(payload.error || "Setup could not be saved. Check the highlighted fields and try again.");
+          if (payload.open_url) {
+            window.location.href = payload.open_url;
+            return;
+          }
+          window.location.reload();
+        } catch (error) {
+          errorBox.textContent = error.message;
+          errorBox.hidden = false;
+          submitButton.disabled = false;
+          submitButton.textContent = originalButtonText;
+        }
+      });
+    </script>
+    <div class="secure">● Local-first by default · no account needed · no media leaves your server</div>
+    <p class="footnote">If setup cannot test the token, check that the server is running and the address is correct. For a phone install, finish setup here first, then open the private link written to <code>WEB_URL.txt</code>.</p>
+  </main>
+</body>
+</html>

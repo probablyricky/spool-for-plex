@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050a12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Spool">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/app.css">
+  <title>Spool for Plex</title>
+</head>
+<body data-playback-state="idle">
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <main class="shell" aria-live="polite">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>Spool</span>
+      </div>
+      <div id="connection" class="connection"><span></span>Connecting</div>
+    </header>
+
+    <section id="idle" class="idle hidden">
+      <p class="eyebrow">Standing by</p>
+      <h1>Nothing playing</h1>
+      <p>Start something in Plex or Jellyfin. Spool will use the backdrop while you watch and switch to the poster when you pause.</p>
+      <div id="recent-section" class="recent-block hidden">
+        <div class="block-heading">
+          <h2>Recently on your server</h2>
+          <span>local</span>
+        </div>
+        <div id="recent-list" class="recent-list"></div>
+      </div>
+    </section>
+
+    <div class="media-column">
+      <section id="stage" class="stage hidden">
+        <div class="art-frame">
+          <img id="hero-image" alt="">
+          <div id="art-fallback" class="art-fallback">PC</div>
+          <div class="stage-shade" aria-hidden="true"></div>
+        </div>
+        <div class="title-lockup">
+          <p id="state-label" class="eyebrow">Now playing</p>
+          <h1 id="title">Loading…</h1>
+          <p id="subtitle" class="subtitle"></p>
+        </div>
+      </section>
+
+      <section id="progress-card" class="progress-strip hidden" aria-label="Playback progress">
+        <div class="progress-meta">
+          <span id="position">—</span>
+          <span id="remaining">—</span>
+        </div>
+        <div class="progress-track" role="progressbar">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="control-column">
+      <section id="actions-section" class="actions-block hidden">
+        <div class="block-heading">
+          <h2>Companion</h2>
+          <span class="swipe-hint">swipe</span>
+        </div>
+        <div class="action-rail" aria-label="Companion actions">
+          <button class="action-card" type="button" data-action="recap">
+            <span>01</span>
+            <strong>Recap</strong>
+            <small>so far</small>
+          </button>
+          <button class="action-card" type="button" data-action="explain">
+            <span>02</span>
+            <strong>Explain</strong>
+            <small>this scene</small>
+          </button>
+          <button class="action-card" type="button" data-action="who">
+            <span>03</span>
+            <strong>Who is</strong>
+            <small>that?</small>
+          </button>
+          <button class="action-card" type="button" data-action="dialogue">
+            <span>04</span>
+            <strong>What did</strong>
+            <small>they say?</small>
+          </button>
+          <button class="action-card" type="button" data-action="director">
+            <span>05</span>
+            <strong>Director</strong>
+            <small>instant</small>
+          </button>
+          <button class="action-card" type="button" data-action="year">
+            <span>06</span>
+            <strong>Year</strong>
+            <small>instant</small>
+          </button>
+          <button class="action-card" type="button" data-action="filming">
+            <span>07</span>
+            <strong>Filming</strong>
+            <small>locations</small>
+          </button>
+          <button class="action-card" type="button" data-action="time_left">
+            <span>08</span>
+            <strong>Time</strong>
+            <small>left</small>
+          </button>
+          <button class="action-card" type="button" data-action="bookmark">
+            <span>09</span>
+            <strong>Mark</strong>
+            <small>this moment</small>
+          </button>
+          <button class="action-card" type="button" data-action="sensitive">
+            <span>10</span>
+            <strong>Check</strong>
+            <small>sensitive content</small>
+          </button>
+        </div>
+        <div class="reaction-block" aria-label="Quick reactions">
+          <span class="reaction-label">React</span>
+          <div class="reaction-row">
+            <button type="button" class="reaction-chip" data-reaction="great">Great scene</button>
+            <button type="button" class="reaction-chip" data-reaction="funny">Funny</button>
+            <button type="button" class="reaction-chip" data-reaction="confusing">Confusing</button>
+            <button type="button" class="reaction-chip" data-reaction="question">Question</button>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="ask-section" class="ask-block hidden">
+        <div class="block-heading">
+          <h2>Ask within this moment</h2>
+          <span>spoiler-safe</span>
+        </div>
+        <form id="ask-form" class="ask-form">
+          <input id="ask-input" type="text" autocomplete="off" placeholder="What just happened?">
+          <button type="submit">Ask</button>
+        </form>
+        <div id="answer-panel" class="answer-panel hidden">
+          <p id="answer-kind" class="eyebrow">Fast answer</p>
+          <div id="answer-text" class="answer-text"></div>
+        </div>
+      </section>
+
+      <section id="focus-card" class="context-panel hidden">
+        <p id="focus-eyebrow" class="eyebrow"></p>
+        <h2 id="focus-title"></h2>
+        <p id="focus-body"></p>
+      </section>
+
+      <section id="timeline-section" class="timeline-block hidden">
+        <div class="block-heading">
+          <h2>Marked moments</h2>
+          <span>yours</span>
+        </div>
+        <div id="timeline-list" class="timeline-list"></div>
+      </section>
+
+      <section id="cast-section" class="cast-block hidden">
+        <div class="block-heading">
+          <h2>Cast context</h2>
+          <span>spoiler-safe</span>
+        </div>
+        <div id="cast" class="cast-row"></div>
+      </section>
+
+      <details id="facts-section" class="details-block hidden">
+        <summary>
+          <span>Details</span>
+          <span class="summary-plus">+</span>
+        </summary>
+        <div id="facts" class="facts"></div>
+        <div id="links" class="links"></div>
+      </details>
+
+    </div>
+
+    <footer class="footer">
+      <span>Local second screen</span>
+      <span>No spoilers</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

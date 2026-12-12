@@ -1,0 +1,18 @@
+<MediaContainer size="1">
+  <Video ratingKey="15070"
+         key="/library/metadata/15070"
+         guid="plex://movie/5d776827eb5d26001f1ddaba"
+         type="movie"
+         title="Home Alone 2: Lost in New York"
+         year="1992"
+         duration="7200447"
+         viewOffset="1089000"
+         contentRating="PG"
+         librarySectionTitle="Movies"
+         summary="Kevin is separated from his family again when he accidentally boards a flight to New York City.">
+    <Guid id="imdb://tt0104431" />
+    <Guid id="tmdb://772" />
+    <Player uuid="example-player" state="playing" title="Demo-TV.local" />
+    <User id="1" title="DemoUser" />
+  </Video>
+</MediaContainer>
