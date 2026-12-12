@@ -2,7 +2,7 @@
 
 Spoolie is a free, open-source, local-first second screen for movie night. It watches playback on your own Plex or Jellyfin server, answers spoiler-safe questions beside the TV, and turns a phone into a cinematic companion without sending your library to a hosted service.
 
-![Phone-sized Spoolie second screen](docs/images/second-screen-mobile.png)
+![Spoolie dark cinema companion banner](docs/launch/assets/launch-cover.png)
 
 ## What users can expect
 
