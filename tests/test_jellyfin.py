@@ -77,6 +77,16 @@ class JellyfinTests(unittest.TestCase):
         self.assertEqual(details["external_guids"]["imdb"], "imdb://tt1234567")
 
 
+    def test_server_identity_requires_jellyfin_shape(self):
+        client = JellyfinClient("http://jellyfin.example", "token")
+        client._get_json = lambda path: {"Id": "server-1", "ServerName": "Home", "Version": "10.9.0"}
+        identity = client.get_server_identity()
+        self.assertEqual(identity["version"], "10.9.0")
+        self.assertEqual(identity["server_id"], "server-1")
+        client._get_json = lambda path: {"Version": "10.9.0"}
+        with self.assertRaises(Exception):
+            client.get_server_identity()
+
     def test_subtitle_stream_download_uses_item_source_and_index(self):
         calls = []
 

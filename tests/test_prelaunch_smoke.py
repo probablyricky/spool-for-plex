@@ -31,6 +31,9 @@ def playback_state():
 
 
 class HealthyClient:
+    def get_server_identity(self):
+        return {"version": "1.0"}
+
     def get_sessions(self):
         return [playback_state()]
 
@@ -61,7 +64,9 @@ class PlexSmokeHandler(BaseHTTPRequestHandler):
             self.send_response(401)
             self.end_headers()
             return
-        if self.path == "/status/sessions":
+        if self.path == "/identity":
+            self._send(b"<MediaContainer machineIdentifier=\"machine-1\" version=\"1.41.0\"/>")
+        elif self.path == "/status/sessions":
             self._send(b"""<MediaContainer><Video ratingKey='item-1' type='movie' title='Integration Movie' year='2024' viewOffset='600000' duration='3600000' art='/library/metadata/item-1/art/1' thumb='/library/metadata/item-1/thumb/1'><Player state='playing' title='Living Room TV'/></Video></MediaContainer>""")
         elif self.path == "/library/metadata/item-1":
             self._send(b"""<MediaContainer><Video ratingKey='item-1' art='/library/metadata/item-1/art/1' thumb='/library/metadata/item-1/thumb/1'><Guid id='imdb://tt1234567'/><Media><Part><Stream id='9' streamType='3' codec='srt'/></Part></Media></Video></MediaContainer>""")
@@ -99,12 +104,15 @@ class PrelaunchSmokeTests(unittest.TestCase):
 
     def test_connection_error_is_redacted_to_safe_single_line(self):
         class FailingClient:
+            def get_server_identity(self):
+                return {"version": "1.0"}
+
             def get_sessions(self):
                 raise RuntimeError("token\nsecret-like-detail")
 
         result = smoke.run_smoke(FailingClient(), "plex")
         self.assertFalse(result["ok"])
-        detail = result["checks"][0]["detail"]
+        detail = [row for row in result["checks"] if row["name"] == "connect and authenticate"][0]["detail"]
         self.assertNotIn("\n", detail)
         self.assertIn("media server request failed", detail)
 
@@ -125,6 +133,20 @@ class PrelaunchSmokeTests(unittest.TestCase):
         payload = json.loads(stdout.getvalue())
         self.assertTrue(payload["ok"])
         self.assertNotIn("integration-token", stdout.getvalue())
+
+    def test_unrelated_server_response_fails_identity_even_when_idle_allowed(self):
+        class WrongServerClient:
+            def get_server_identity(self):
+                return {"version": ""}
+
+            def get_sessions(self):
+                return []
+
+        result = smoke.run_smoke(WrongServerClient(), "plex", allow_idle=True)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["checks"][0]["name"], "server identity")
+        self.assertEqual(result["checks"][0]["status"], "fail")
+
 
     def test_config_token_wins_over_environment_like_the_app(self):
         import argparse

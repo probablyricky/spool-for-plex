@@ -104,6 +104,21 @@ def run_smoke(
     details: dict[str, Any] = {}
 
     try:
+        identity = client.get_server_identity()
+        version = str(identity.get("version") or "") if isinstance(identity, dict) else ""
+        if not version:
+            raise ValueError("identity response did not include a server version")
+        checks.append(_check("pass", "server identity", f"valid {server_type} server identity, version {version}"))
+    except Exception as exc:
+        checks.append(_check("fail", "server identity", f"server identity check failed: {_safe_detail(exc)}"))
+        return {
+            "ok": False,
+            "server_type": server_type,
+            "elapsed_seconds": round(time.time() - started, 3),
+            "checks": checks,
+        }
+
+    try:
         sessions = client.get_sessions()
     except Exception as exc:
         checks.append(_check("fail", "connect and authenticate", f"media server request failed: {_safe_detail(exc)}"))
