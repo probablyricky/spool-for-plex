@@ -43,6 +43,7 @@ if ("serviceWorker" in navigator) {
   };
 
 
+  const exportLink = $("export-link");
   const initialToken = new URLSearchParams(window.location.search).get("k");
   if (initialToken) {
     window.localStorage.setItem("spool_access_token", initialToken);
@@ -58,6 +59,8 @@ if ("serviceWorker" in navigator) {
     if (!token || !url || !url.startsWith("/") || url.includes("k=")) return url;
     return `${url}${url.includes("?") ? "&" : "?"}k=${encodeURIComponent(token)}`;
   }
+
+  if (exportLink) exportLink.href = authedUrl(exportLink.getAttribute("href") || "/api/export/letterboxd.csv");
 
   let latest = null;
   let latestPerf = 0;
@@ -121,8 +124,8 @@ if ("serviceWorker" in navigator) {
     const title = els.idle.querySelector("h1");
     const body = els.idle.querySelector("p:not(.eyebrow)");
     if (eyebrow) eyebrow.textContent = "Private link needed";
-    if (title) title.textContent = "Spool is locked";
-    if (body) body.textContent = "Open the private link written to WEB_URL.txt on the computer running Spool. After the first secure visit, this installed app remembers access locally.";
+    if (title) title.textContent = "Spoolie is locked";
+    if (body) body.textContent = "Open the private link written to WEB_URL.txt on the computer running Spoolie. After the first secure visit, this installed app remembers access locally.";
     els.idle.classList.remove("hidden");
   }
 
@@ -351,6 +354,23 @@ if ("serviceWorker" in navigator) {
       character.textContent = person.character || "";
       item.appendChild(character);
 
+      const lookup = document.createElement("button");
+      lookup.type = "button";
+      lookup.className = "cast-library-link";
+      lookup.textContent = "In your library";
+      lookup.addEventListener("click", async () => {
+        lookup.disabled = true;
+        els.answerKind.textContent = "Searching your local library";
+        els.answerText.textContent = "…";
+        els.answerPanel.classList.remove("hidden");
+        try {
+          await postCompanionAction("actor_lookup", { actor: person.actor || "" });
+        } finally {
+          lookup.disabled = false;
+        }
+      });
+      item.appendChild(lookup);
+
       els.cast.appendChild(item);
     });
     els.castSection.classList.remove("hidden");
@@ -472,13 +492,13 @@ if ("serviceWorker" in navigator) {
     }
   }
 
-  async function postCompanionAction(action) {
+  async function postCompanionAction(action, extra = {}) {
     try {
       const response = await fetch(authedUrl("/api/action"), {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, ...extra }),
       });
       const result = await response.json().catch(() => ({}));
       if (result.answer) {

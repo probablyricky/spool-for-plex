@@ -1,4 +1,4 @@
-"""Shared data models for Spool for Plex."""
+"""Shared data models for Spoolie."""
 
 from __future__ import annotations
 

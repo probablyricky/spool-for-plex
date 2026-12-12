@@ -43,7 +43,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "fast_ai_enabled": False,
     "fast_ai_base_url": "http://127.0.0.1:11434/v1",
     "fast_ai_model": None,
-    "fast_ai_timeout_seconds": 8,
+    "fast_ai_timeout_seconds": 5,
     "fast_ai_reasoning_effort": None,
     "frame_vision_enabled": False,
     "fast_ai_vision_model": None,
@@ -204,7 +204,7 @@ class AccessController:
 
     def pairing_instructions(self) -> str:
         return (
-            "This Spool for Plex is not paired yet. Use the pairing code written "
+            "This Spoolie is not paired yet. Use the pairing code written "
             "to PAIRING_CODE.txt during local installation, then send `/start <code>` "
             "from the Telegram account that should own it."
         )

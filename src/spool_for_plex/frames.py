@@ -57,11 +57,11 @@ class PlexFrameCapture:
     def _headers(self) -> dict[str, str]:
         return {
             "X-Plex-Token": self.plex.token,
-            "X-Plex-Client-Identifier": "spool-for-plex-frame-capture",
-            "X-Plex-Product": "Spool for Plex",
+            "X-Plex-Client-Identifier": "spoolie-frame-capture",
+            "X-Plex-Product": "Spoolie",
             "X-Plex-Version": "1.0",
             "X-Plex-Device": "Mac",
-            "X-Plex-Device-Name": "Spool for Plex",
+            "X-Plex-Device-Name": "Spoolie",
             "X-Plex-Platform": "macOS",
             "X-Plex-Platform-Version": "15.0",
             "X-Plex-Client-Profile-Name": "Generic",
@@ -120,7 +120,7 @@ class PlexFrameCapture:
         in_segment = offset_seconds - (target_index * target_duration)
         extract_at = min(max(0.5, in_segment + 0.2), max(0.5, target_duration - 0.5))
         candidates = sorted({target_index, target_index + 1, target_index - 1})
-        with tempfile.TemporaryDirectory(prefix="spool-for-plex-frame-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="spoolie-frame-") as tmp:
             tmp_path = Path(tmp)
             for index in candidates:
                 if index < 0 or index >= len(segments) or time.monotonic() - started > self.timeout:

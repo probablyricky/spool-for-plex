@@ -484,6 +484,22 @@ p {
   white-space: nowrap;
 }
 
+
+.cast-library-link {
+  margin-top: 7px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  color: #ddd8ff;
+  padding: 5px 8px;
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.cast-library-link:disabled {
+  opacity: .55;
+}
+
 .cast-character {
   overflow: hidden;
   margin-top: 1px;
@@ -1104,4 +1120,14 @@ p {
     background: rgba(255, 255, 255, 0.06);
     border-radius: 999px;
   }
+}
+
+#export-link {
+  color: #a99dff;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+#export-link:hover {
+  text-decoration: underline;
 }

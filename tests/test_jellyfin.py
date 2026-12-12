@@ -112,6 +112,8 @@ class JellyfinTests(unittest.TestCase):
         self.assertEqual(data.startswith(b"1\n"), True)
         self.assertEqual(content_type, "application/x-subrip")
         self.assertEqual(calls[0][0], "http://jellyfin.example/Videos/item-1/source-1/Subtitles/3/Stream.srt")
+        self.assertEqual(calls[0][1]["Authorization"], 'MediaBrowser Token="token"')
+        self.assertEqual(calls[0][1]["X-emby-token"], "token")
 
     def test_url_validation_rejects_credentials_and_paths(self):
         self.assertEqual(validate_server_url("http://127.0.0.1:8096/"), "http://127.0.0.1:8096")

@@ -1,8 +1,8 @@
 services:
   spool:
     build: .
-    image: spool-for-plex:latest
-    container_name: spool-for-plex
+    image: spoolie:latest
+    container_name: spoolie
     restart: unless-stopped
     ports:
       # Loopback-only by default. Change the left side to "8787:8787" only

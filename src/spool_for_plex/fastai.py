@@ -119,7 +119,7 @@ def transcript_excerpt(cues: list[dict[str, Any]], offset_ms: int, mode: str, ma
     bounded = [cue for cue in cues if int(cue.get("end_ms") or 0) <= offset_ms]
     if not bounded:
         return ""
-    if mode in {"explain_scene", "scene", "recent"}:
+    if mode in {"explain_scene", "scene", "recent", "catch_up"}:
         lines = _cue_lines(bounded, max(0, offset_ms - 150_000), offset_ms, min(max_chars, 2500))
     else:
         total = sum(len(str(cue.get("text") or "")) + 16 for cue in bounded)
@@ -153,7 +153,7 @@ def build_fast_answer_prompt(
         elif actor:
             cast.append(str(actor))
     system = (
-        "You are the fast first-pass layer of Spool for Plex. Answer concisely using only the supplied "
+        "You are the fast first-pass layer of Spoolie. Answer concisely using only the supplied "
         "playback metadata and spoiler-bounded subtitle excerpt. Use only actions or dialogue directly "
         "evidenced in the excerpt. Do not use outside plot knowledge, do not infer which character is speaking "
         "unless the excerpt makes it explicit, and prefer neutral descriptions over guessing names. Do not "
@@ -188,7 +188,7 @@ def build_who_is_that_prompt(playback: PlaybackState, details: dict[str, Any]) -
         elif actor:
             cast.append(actor)
     system = (
-        "You are the visual who-is-that layer of Spool for Plex. The user is watching a film or show and "
+        "You are the visual who-is-that layer of Spoolie. The user is watching a film or show and "
         "provided a frame from their current playback position. Identify only public actors/characters visible "
         "in that frame, constrained to the supplied cast reference. Do not identify private individuals. Do not "
         "claim certainty when the face, angle, lighting, or image quality is uncertain. If no cast member is "
