@@ -159,7 +159,7 @@ A good beta outcome is not just revenue. It is proof that strangers can install 
 
 - One support email/thread.
 - Response target: within 24 hours.
-- Ask buyers for Docker logs and setup screenshots, never tokens.
+- Ask buyers for redacted Docker logs and setup screenshots, never tokens or URLs containing `setup_nonce=`/`k=` values.
 - Keep a public FAQ once the same question appears twice.
 - Refund quickly when the product is not a fit; reputation matters more than one beta sale.
 

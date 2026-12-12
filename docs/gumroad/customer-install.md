@@ -125,4 +125,10 @@ Common fixes:
 - **Sensitive-content check is missing:** add your DoesTheDogDie API key.
 - **The private link stopped working:** make sure the container is still running and the phone is on the same trusted network or private overlay.
 
-For support, send the Docker logs and a screenshot of where setup stopped. Never send your Plex token, Jellyfin API key, AI key, or private Spool access link.
+For support, first create a redacted log excerpt:
+
+```bash
+docker compose logs --tail=100 spool 2>&1 | sed -E 's/(setup_nonce=)[^[:space:]&]+/\1REDACTED/g; s/([?&]k=)[^[:space:]&]+/\1REDACTED/g'
+```
+
+Send that redacted excerpt and a screenshot of where setup stopped. Never send your Plex token, Jellyfin API key, AI key, private Spool access link, or an unredacted first-run setup link.

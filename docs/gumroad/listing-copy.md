@@ -155,5 +155,5 @@ Thanks for trying the Spool beta.
 
 Start with `docs/gumroad/customer-install.md` inside the zip. The short path is: unzip, run `docker compose up --build`, copy the exact first-run setup link printed in the local logs, connect Plex or Jellyfin, then open the private phone link from `WEB_URL.txt`.
 
-Do not share the private link or your media-server token. If setup stalls, send the Docker logs and a screenshot of the setup step — never your token.
+Do not share the private link, first-run setup link, or your media-server token. If setup stalls, send redacted Docker logs and a screenshot of the setup step — never tokens or URLs containing `setup_nonce=` or `k=` values.
 ```
