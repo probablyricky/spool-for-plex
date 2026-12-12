@@ -111,6 +111,16 @@ if ("serviceWorker" in navigator) {
       .join("") || "PC";
   }
 
+  function avatarFallback(name) {
+    const fallback = document.createElement("div");
+    fallback.className = "cast-fallback";
+    fallback.textContent = initials(name);
+    const seed = Array.from(String(name || "PC")).reduce((total, char) => total + char.charCodeAt(0), 0);
+    const hue = seed % 360;
+    fallback.style.background = `linear-gradient(145deg, hsl(${hue} 42% 30%), hsl(${(hue + 42) % 360} 48% 13%))`;
+    return fallback;
+  }
+
   const idleDefaults = {
     eyebrow: els.idle.querySelector(".eyebrow")?.textContent || "Standing by",
     title: els.idle.querySelector("h1")?.textContent || "Nothing playing",
@@ -331,17 +341,11 @@ if ("serviceWorker" in navigator) {
         img.alt = "";
         img.loading = "lazy";
         img.onerror = () => {
-          const fallback = document.createElement("div");
-          fallback.className = "cast-fallback";
-          fallback.textContent = initials(person.actor);
-          img.replaceWith(fallback);
+          img.replaceWith(avatarFallback(person.actor));
         };
         item.appendChild(img);
       } else {
-        const fallback = document.createElement("div");
-        fallback.className = "cast-fallback";
-        fallback.textContent = initials(person.actor);
-        item.appendChild(fallback);
+        item.appendChild(avatarFallback(person.actor));
       }
 
       const actor = document.createElement("div");

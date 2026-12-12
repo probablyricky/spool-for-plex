@@ -26,6 +26,13 @@ ASSET_DIR = ROOT / "docs" / "launch" / "assets"
 ACCESS_VALUE = "launch-asset-demo-access"
 
 
+def font_or_default(font_module, name: str, size: int):
+    try:
+        return font_module.truetype(f"/usr/share/fonts/truetype/dejavu/{name}", size=size)
+    except OSError:
+        return font_module.load_default()
+
+
 def artwork_bytes(kind: str) -> bytes:
     try:
         from PIL import Image, ImageDraw
@@ -67,20 +74,56 @@ def artwork_bytes(kind: str) -> bytes:
     return output.getvalue()
 
 
+def avatar_bytes(index: int) -> bytes:
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required to render fictional demo avatars") from exc
+
+    palettes = (
+        ("#10263b", "#4aa3d8", "#d7edf8", "AL"),
+        ("#251633", "#a967c7", "#f0d9f7", "JV"),
+        ("#11332d", "#4fbf9d", "#d9f5e9", "RC"),
+    )
+    base, accent, ink, monogram = palettes[index % len(palettes)]
+    size = 360
+    image = Image.new("RGB", (size, size), base)
+    draw = ImageDraw.Draw(image)
+    for y in range(size):
+        ratio = y / (size - 1)
+        color = tuple(max(0, min(255, int(channel * (1 - ratio * 0.42)))) for channel in bytes.fromhex(base[1:]))
+        draw.line([(0, y), (size, y)], fill=color)
+    draw.ellipse((-90, -70, 220, 240), outline=accent, width=18)
+    draw.ellipse((160, 150, 440, 430), fill=accent)
+    draw.polygon([(0, 360), (360, 250), (360, 360)], fill=(5, 10, 18))
+    draw.line((40, 288, 320, 288), fill=ink, width=4)
+    font = font_or_default(ImageFont, "DejaVuSans-Bold.ttf", 112)
+    draw.text((size // 2, int(size * 0.42)), monogram, fill=ink, font=font, anchor="mm")
+    output = io.BytesIO()
+    image.save(output, format="JPEG", quality=92)
+    return output.getvalue()
+
+
 class DemoMediaClient:
     def __init__(self):
         self.backdrop = artwork_bytes("backdrop")
         self.poster = artwork_bytes("poster")
 
     def get_art(self, path: str):
-        if "thumb" in path or "poster" in path or "role" in path:
+        if "role" in path:
+            try:
+                index = int(path.rsplit("/", 1)[-1]) - 1
+            except (ValueError, IndexError):
+                index = 0
+            return avatar_bytes(index), "image/jpeg"
+        if "thumb" in path or "poster" in path:
             return self.poster, "image/jpeg"
         return self.backdrop, "image/jpeg"
 
 
 class DemoBroker:
     def __init__(self, scenario: str):
-        self.config = {"poll_interval_seconds": 5, "web_access_token": ACCESS_VALUE, "media_server_type": "plex"}
+        self.config = {"poll_interval_seconds": 5, "web_access_token": ACCESS_VALUE, "media_server_type": "plex", "web_public_host": "192.168.1.20", "web_port": 8787}
         self.plex = DemoMediaClient()
         self.scenario = scenario
         now = time.time()
@@ -179,32 +222,87 @@ def capture(url: str, output: Path, width: int, height: int, wait_ms: int = 2500
 
 def compose_cover(image_paths: list[Path], output: Path) -> None:
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw, ImageFilter, ImageFont
     except ImportError as exc:
         raise RuntimeError("Pillow is required to compose the launch cover") from exc
 
     width, height = 1200, 675
-    cover = Image.new("RGB", (width, height), "white")
-    draw = ImageDraw.Draw(cover)
-    title_font = ImageFont.load_default(size=34)
-    subtitle_font = ImageFont.load_default(size=20)
-    label_font = ImageFont.load_default(size=14)
-    draw.text((48, 44), "Spoolie", fill="black", font=title_font)
-    draw.text((48, 88), "A private, spoiler-safe second screen for movie night", fill="#444444", font=subtitle_font)
+    cover = Image.new("RGB", (width, height), "#04070d")
+    pixels = cover.load()
+    for y in range(height):
+        for x in range(width):
+            vertical = y / (height - 1)
+            center_glow = max(0.0, 1.0 - (((x - 820) / 520) ** 2 + ((y - 120) / 430) ** 2))
+            base = 4 + int(10 * vertical + 10 * center_glow)
+            green = 7 + int(13 * vertical + 18 * center_glow)
+            blue = 13 + int(24 * vertical + 36 * center_glow)
+            pixels[x, y] = (base, green, blue)
 
-    shot_width = 220
-    x_positions = (110, 490, 870)
-    labels = ("Local QR setup", "Private idle state", "Live second screen")
-    for index, (x, label) in enumerate(zip(x_positions, labels)):
-        shot = Image.open(image_paths[index]).convert("RGB")
-        shot_height = int(shot.height * (shot_width / shot.width))
-        shot = shot.resize((shot_width, shot_height))
-        y = 168 + (index % 2) * 24
-        draw.text((x, y - 28), label, fill="#555555", font=label_font)
-        cover.paste(shot, (x, y))
-        draw.rectangle((x, y, x + shot_width, y + shot_height), outline="black", width=1)
+    overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    draw.polygon([(500, 0), (1120, 0), (920, height), (390, height)], fill=(72, 112, 158, 24))
+    draw.ellipse((650, -210, 1320, 430), fill=(82, 132, 184, 28))
+    for y in range(0, height, 4):
+        draw.line((0, y, width, y), fill=(255, 255, 255, 4), width=1)
+    overlay = overlay.filter(ImageFilter.GaussianBlur(1))
+    cover = Image.alpha_composite(cover.convert("RGBA"), overlay)
+    draw = ImageDraw.Draw(cover)
+
+    def font(name: str, size: int):
+        return font_or_default(ImageFont, name, size)
+
+    eyebrow_font = font("DejaVuSans-Bold.ttf", 17)
+    title_font = font("DejaVuSans-Bold.ttf", 78)
+    subtitle_font = font("DejaVuSans.ttf", 28)
+    meta_font = font("DejaVuSans.ttf", 17)
+
+    draw.text((72, 122), "SPOILER-SAFE SECOND SCREEN", fill="#83c9ff", font=eyebrow_font)
+    draw.text((70, 158), "Spoolie", fill="#f3f7fb", font=title_font)
+    draw.text((74, 258), "Cinematic companion context,\nwithout the spoilers.", fill="#c7d4df", font=subtitle_font, spacing=10)
+    draw.line((74, 398, 392, 398), fill="#31506d", width=2)
+    draw.text((74, 424), "Local-first  ·  Plex + Jellyfin  ·  private by design", fill="#7f95a8", font=meta_font)
+    draw.text((74, 592), "spoolie.local", fill="#536b80", font=meta_font)
+
+    def crop_phone(source: Path, width_px: int, height_px: int) -> Image.Image:
+        shot = Image.open(source).convert("RGB")
+        scale = max(width_px / shot.width, height_px / shot.height)
+        resized = shot.resize((int(shot.width * scale), int(shot.height * scale)), Image.Resampling.LANCZOS)
+        left = max(0, (resized.width - width_px) // 2)
+        top = 0
+        return resized.crop((left, top, left + width_px, top + height_px))
+
+    def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
+        mask = Image.new("L", size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius=radius, fill=255)
+        return mask
+
+    def phone_layer(source: Path, screen_size: tuple[int, int]) -> Image.Image:
+        screen_w, screen_h = screen_size
+        bezel = 10
+        layer_w, layer_h = screen_w + bezel * 2, screen_h + bezel * 2
+        layer = Image.new("RGBA", (layer_w + 36, layer_h + 44), (0, 0, 0, 0))
+        shadow = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rounded_rectangle((18, 18, layer_w + 18, layer_h + 18), radius=34, fill=(0, 0, 0, 150))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(16))
+        layer.alpha_composite(shadow, (0, 8))
+        frame_mask = rounded_mask((layer_w, layer_h), 34)
+        frame = Image.new("RGBA", (layer_w, layer_h), (8, 13, 21, 255))
+        ImageDraw.Draw(frame).rounded_rectangle((0, 0, layer_w - 1, layer_h - 1), radius=34, outline=(103, 137, 170, 150), width=2)
+        layer.paste(frame, (18, 18), frame_mask)
+        screen = crop_phone(source, screen_w, screen_h).convert("RGBA")
+        layer.paste(screen, (18 + bezel, 18 + bezel), rounded_mask(screen_size, 24))
+        return layer
+
+    devices = [
+        (phone_layer(image_paths[0], (150, 292)), 610, 232),
+        (phone_layer(image_paths[1], (150, 292)), 990, 232),
+        (phone_layer(image_paths[2], (184, 360)), 765, 160),
+    ]
+    for layer, x, y in devices:
+        cover.alpha_composite(layer, (x, y))
+
     output.parent.mkdir(parents=True, exist_ok=True)
-    cover.save(output, format="PNG", optimize=True)
+    cover.convert("RGB").save(output, format="PNG", optimize=True)
 
 
 def capture_assets(output_dir: Path = ASSET_DIR) -> list[Path]:
