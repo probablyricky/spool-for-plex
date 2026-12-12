@@ -26,6 +26,13 @@ ASSET_DIR = ROOT / "docs" / "launch" / "assets"
 ACCESS_VALUE = "launch-asset-demo-access"
 
 
+def font_or_default(font_module, name: str, size: int):
+    try:
+        return font_module.truetype(f"/usr/share/fonts/truetype/dejavu/{name}", size=size)
+    except OSError:
+        return font_module.load_default()
+
+
 def artwork_bytes(kind: str) -> bytes:
     try:
         from PIL import Image, ImageDraw
@@ -90,7 +97,7 @@ def avatar_bytes(index: int) -> bytes:
     draw.ellipse((160, 150, 440, 430), fill=accent)
     draw.polygon([(0, 360), (360, 250), (360, 360)], fill=(5, 10, 18))
     draw.line((40, 288, 320, 288), fill=ink, width=4)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size=112)
+    font = font_or_default(ImageFont, "DejaVuSans-Bold.ttf", 112)
     draw.text((size // 2, int(size * 0.42)), monogram, fill=ink, font=font, anchor="mm")
     output = io.BytesIO()
     image.save(output, format="JPEG", quality=92)
@@ -241,8 +248,8 @@ def compose_cover(image_paths: list[Path], output: Path) -> None:
     cover = Image.alpha_composite(cover.convert("RGBA"), overlay)
     draw = ImageDraw.Draw(cover)
 
-    def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-        return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/{name}", size=size)
+    def font(name: str, size: int):
+        return font_or_default(ImageFont, name, size)
 
     eyebrow_font = font("DejaVuSans-Bold.ttf", 17)
     title_font = font("DejaVuSans-Bold.ttf", 78)
