@@ -1,6 +1,6 @@
-# Spool for Plex customer install guide
+# Spool for Plex install guide
 
-This guide is written for buyers with no programming background. The goal is to get Spool running beside your existing Plex or Jellyfin server, then install the second screen on your phone.
+This guide is written for users with no programming background. The goal is to get the free open-source release running beside your existing Plex or Jellyfin server, then install the second screen on your phone.
 
 Estimated time: 10–15 minutes.
 
@@ -14,7 +14,7 @@ Estimated time: 10–15 minutes.
 
 ## 1. Download and unzip
 
-Download `spool-for-plex-0.1.0.zip` from Gumroad and unzip it. Open a terminal in the extracted `spool-for-plex` folder.
+Download `spool-for-plex-0.1.0.zip` from the GitHub release and unzip it. Open a terminal in the extracted `spool-for-plex` folder.
 
 ## 2. Start Spool
 
@@ -33,7 +33,7 @@ Open that exact link in a browser on the same computer.
 If you closed the output, run this in the same folder and copy the newest full setup link:
 
 ```bash
-docker compose logs spool-for-plex
+docker compose logs spool
 ```
 
 If the server has no browser, do not expose setup to the internet. Use SSH port forwarding instead:
@@ -125,10 +125,10 @@ Common fixes:
 - **Sensitive-content check is missing:** add your DoesTheDogDie API key.
 - **The private link stopped working:** make sure the container is still running and the phone is on the same trusted network or private overlay.
 
-For support, first create a redacted log excerpt:
+Before asking for help, first create a redacted log excerpt:
 
 ```bash
 docker compose logs --tail=100 spool 2>&1 | sed -E 's/(setup_nonce=)[^[:space:]&]+/\1REDACTED/g; s/([?&]k=)[^[:space:]&]+/\1REDACTED/g'
 ```
 
-Send that redacted excerpt and a screenshot of where setup stopped. Never send your Plex token, Jellyfin API key, AI key, private Spool access link, or an unredacted first-run setup link.
+Share that redacted excerpt and a screenshot of where setup stopped in a GitHub issue or support thread. Never send your Plex token, Jellyfin API key, AI key, private Spool access link, or an unredacted first-run setup link.

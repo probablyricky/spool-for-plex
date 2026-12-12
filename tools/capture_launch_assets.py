@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Capture Gumroad assets from the real embedded Spool web UI with fictional data.
+"""Capture launch assets from the real embedded Spool web UI with fictional data.
 
 The demo broker is local-only and uses synthetic media metadata. It never touches a
-real Plex/Jellyfin server, customer library, token, or personal watch history.
+real Plex/Jellyfin server, user library, token, or personal watch history.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from spool_for_plex.models import PlaybackState  # noqa: E402
 from spool_for_plex.web import CompanionWebService  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET_DIR = ROOT / "docs" / "gumroad" / "assets"
+ASSET_DIR = ROOT / "docs" / "launch" / "assets"
 ACCESS_VALUE = "launch-asset-demo-access"
 
 
@@ -181,7 +181,7 @@ def compose_cover(image_paths: list[Path], output: Path) -> None:
     try:
         from PIL import Image, ImageDraw, ImageFont
     except ImportError as exc:
-        raise RuntimeError("Pillow is required to compose the Gumroad cover") from exc
+        raise RuntimeError("Pillow is required to compose the launch cover") from exc
 
     width, height = 1200, 675
     cover = Image.new("RGB", (width, height), "white")
@@ -227,14 +227,14 @@ def capture_assets(output_dir: Path = ASSET_DIR) -> list[Path]:
             written.append(output)
         finally:
             service.stop()
-    cover = output_dir / "gumroad-cover.png"
+    cover = output_dir / "launch-cover.png"
     compose_cover([output_dir / "gallery-setup.png", output_dir / "gallery-idle.png", output_dir / "gallery-active.png"], cover)
     written.append(cover)
     return written
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture fictional-data Gumroad assets from the real Spool UI.")
+    parser = argparse.ArgumentParser(description="Capture fictional-data launch assets from the real Spool UI.")
     parser.add_argument("--output-dir", default=str(ASSET_DIR), help="asset output directory")
     args = parser.parse_args()
     try:

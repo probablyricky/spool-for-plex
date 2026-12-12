@@ -1,172 +1,120 @@
-# Launch and monetization playbook
+# Free open-source launch playbook
 
-This is the beginner path to getting first paying users quickly without pretending the product is a giant company. It is written for a tomorrow launch: small, honest, paid beta.
+This is the beginner path to releasing Spool as a useful free project quickly without pretending it is a giant company. It replaces the earlier paid-beta plan.
 
-## Positioning
+The product is now:
 
-**One-sentence pitch:** Spool for Plex is a private second screen that answers “what just happened?”, “who is that?”, and “how much is left?” without spoiling the ending.
+- **free forever** — no paid tier, checkout, license activation, account system, or feature paywall
+- **open source** — MIT license
+- **local-first** — users run it beside their own Plex or Jellyfin server
+- **optionally supported** — a GitHub Sponsors or Ko-fi tip jar may exist, but tips are never required
 
-**Best first customer:** a home-theater enthusiast who already runs Plex or Jellyfin on an always-on computer, watches on a TV, and keeps a phone nearby.
+## Why free fits this launch
 
-**Do not lead with AI.** Lead with the painful moments:
+A paid consumer beta creates expectations around checkout reliability, refunds, taxes, support response time, and commercial polish. Spool is useful now, but it is still early and setup-heavy. Releasing it free lowers the promise to something honest: here is a useful local tool, please try it and report friction.
 
-- “Wait, who is that actor?”
-- “I looked away for ten seconds — what happened?”
-- “Is this safe to watch?”
-- “How much of the movie is left?”
-- “I don’t want the ending spoiled.”
+Free does not mean careless. The privacy defaults, release checksum, install guide, smoke check, and go-live checklist still matter because public users will trust the project with powerful media-server tokens.
 
-**Trust promise:** local-first, no account, no analytics, no library upload, loopback by default.
+## Fastest realistic launch
 
-## Trademark-safe naming
+The fastest credible launch is:
 
-Plex’s public trademark guidance says an app may use “for Plex” after a unique product name, and may say it “works with Plex.” It says not to use Plex or derivatives as the app name itself, not to copy Plex branding, and not to imply endorsement. Source: [Plex Trademarks and Guidelines](https://www.plex.tv/about/privacy-legal/plex-trademarks-and-guidelines/).
+1. Keep the repository private while the release candidate is reviewed.
+2. Run the live media-server smoke check on the owner’s real setup.
+3. Make the GitHub repository public only after explicit owner approval.
+4. Publish a GitHub release with the verified zip and `.sha256` sidecar.
+5. Post one careful community announcement, starting with the community most likely to tolerate a self-hosted early release.
+6. Collect setup friction in GitHub issues and fix the top onboarding problems before broader promotion.
 
-Practical rules:
+An App Store launch is not the fast path. It would require Apple developer enrollment, review, native packaging or a wrapped PWA, privacy disclosures, and a much higher support expectation. The PWA already gives users an installable phone icon without waiting for Apple review.
 
-- Product name: **Spool for Plex**
-- Short brand in UI: **Spool**
-- Marketing sentence: “Spool for Plex works with Plex and Jellyfin.”
-- Always include: “Independent software; not affiliated with or endorsed by Plex.”
-- Do not copy Plex’s orange/black visual identity or play-button logo style.
-- Do not register a domain containing `plex` without checking the guidance and getting legal advice.
+## Support / tip jar setup
 
-## Fastest realistic launch: paid beta tomorrow
+Use at most one primary support link at launch so the project does not feel monetized.
 
-The fastest credible launch is not an App Store launch. It is a paid beta download sold through Gumroad or Stripe Managed Payments, with Docker-based setup and a private feedback loop.
+Recommended default: GitHub Sponsors at `https://github.com/sponsors/probablyricky`.
 
-### Why not Apple App Store tomorrow
+Before using it publicly, the owner must explicitly enable or verify that page. Ko-fi can replace it if the owner prefers Ko-fi; use only a Ko-fi username the owner controls. Never invent or guess a donation username.
 
-An App Store product would require Apple developer enrollment, app review, native packaging or a wrapped PWA, privacy nutrition labels, and support for app-store purchase rules. That is not the fastest path. The PWA already gives buyers an installable phone icon without waiting for Apple review.
+Prepared language:
 
-### Recommended offer
+> Spool is free and open source. If it saves your movie night and you want to support fixes, there is an optional tip link. It is never required, and nothing is paywalled.
 
-**Beta price:** `$7.99` one-time for personal use
+Do not promise roadmap items, response times, feature priorities, or ongoing maintenance in exchange for tips.
 
-**Free tier:** a separate `$0` compatibility checklist product for email capture and expectation-setting
+## Cost picture
 
-**Future regular price:** revisit after beta evidence; do not promise ongoing updates unless support becomes a real commitment
+- source code and GitHub public repository: `$0`
+- Docker/PWA path on existing hardware: `$0`
+- release hosting through GitHub Releases: `$0`
+- landing page: `$0` initially because the README can be the landing page
+- local AI through Ollama: `$0` before the user’s own hardware/power cost
+- hosted AI: depends on the user’s own provider/key, never a required app cost
 
-Rationale: this is a niche power-user utility. A low-friction beta price tests demand without overpromising. Do not start with a subscription unless you commit to continuous updates and support.
+Do not pay for ads or a domain before the first wave of real setup feedback.
 
-## Gumroad setup, step by step
+## Launch-day order
 
-Gumroad is the recommended first checkout because it has no upfront monthly cost, acts as merchant of record for digital products, and can be set up quickly. Fees are deducted from each sale rather than paid upfront; confirm the current percentage on [Gumroad pricing](https://gumroad.com/pricing) before publishing because marketplace/processor fees can change.
-
-Exact setup:
-
-1. Create a Gumroad account.
-2. Complete payout, tax, and identity verification. This is the part that may take longest, so do it first.
-3. Create a product named **Spool for Plex — beta**.
-4. Price it at `$7.99`.
-5. Upload the release zip built with:
+1. Rebuild the zip after the final commit:
 
    ```bash
    python3 tools/build_release.py
+   cd dist && sha256sum -c spool-for-plex-0.1.0.zip.sha256
    ```
 
-6. Product description draft:
+2. Run the live Plex or Jellyfin smoke check with the real server while media is playing.
+3. Complete `docs/launch/go-live-checklist.md`.
+4. Make the repository public only after explicit approval.
+5. Create the `v0.1.0` GitHub release using `docs/launch/release-notes.md`.
+6. Upload both release assets:
 
-   > Turn your phone into a private, spoiler-safe second screen for Plex or Jellyfin. Ask what happened, who that actor is, what they said, or how much is left — without risking the ending. Local-first setup, no account, no analytics, no media-library upload. Beta includes Docker setup, guided browser onboarding, mobile PWA install, Plex + Jellyfin support, optional local AI recaps, and optional sensitive-content lookups.
+   - `dist/spool-for-plex-0.1.0.zip`
+   - `dist/spool-for-plex-0.1.0.zip.sha256`
 
-7. Refund policy for beta: “If you cannot get it running after following the guide and one support exchange, email within 14 days for a refund.”
-8. Do not create a launch coupon by default; the `$7.99` beta price is already intentionally low.
-9. Test the entire checkout yourself with a real card, then refund the test order if needed.
-10. Save the public checkout link.
+7. Post the appropriate draft from `docs/launch/reddit-drafts.md` only after checking the subreddit’s current rules.
 
-## Stripe Managed Payments alternative
+## Community post positioning
 
-Use Stripe Managed Payments if you prefer Stripe’s checkout and operational tooling. It can be faster when you already have a verified Stripe account, but confirm eligibility, merchant-of-record coverage, payout timing, tax behavior, and current fees before choosing it. Standard Stripe online card pricing is separate from managed-payment/tax options and varies by country; use Stripe’s current pricing pages rather than copying an old fee table into launch materials.
+The post should sound like a person sharing a useful project, not a company launching a product.
 
-For a first international digital product, prefer the path that clearly handles sales-tax/VAT collection and remittance for you. Do not use a plain Stripe Payment Link unless you are comfortable handling those obligations yourself or have explicitly configured the right tax product.
+Use this core description:
 
-## Upfront cost expectation
+> I built a local-first second screen for Plex/Jellyfin. It answers “who is that?”, “what just happened?”, “what did they say?”, and “how much is left?” while respecting your exact playback position so it does not spoil the ending. It runs on your own machine, has no account or analytics, and installs on your phone as a PWA. It is free and open source; I’d especially love setup feedback from people who already run a home media server.
 
-A separate competitive/cost research report covers the full market scan. For the lean tomorrow launch, the essential cash costs are:
+Do not use urgency, fake scarcity, upvote requests, startup buzzwords, or claims that the app is polished beyond reality.
 
-- `$0` to start if using existing computer, GitHub, Docker, Gumroad free-to-start plan
-- domain optional: about `$10–$20/year` if you want one
-- Apple Developer: `$99/year`, not needed for PWA beta launch
-- Google Play Developer: `$25 one-time`, not needed for PWA beta launch
-- hosted landing page: `$0` initially if Gumroad product page or GitHub Pages is enough
-- paid AI: `$0` for buyers using local Ollama; hosted usage depends on buyer/provider choice
+## Metrics that matter
 
-Do not pay for ads before the first 10 organic/beta sales.
+For a free project, measure activation rather than sales:
 
-## First-customer plan for the next 48 hours
+1. release zip downloads
+2. GitHub stars/watchers as weak interest signals
+3. setup issues opened
+4. time from first issue report to useful maintainer response
+5. activation: user sees live playback in Spool
+6. repeated use: user reports using it on two separate movie nights
+7. optional tips as a weak appreciation signal, never a target that changes user-facing behavior
 
-### Tonight / before launch
+## Decision checkpoints
 
-- Finish PR review and merge only after checks pass.
-- Build the release zip.
-- Record a 60–90 second phone demo.
-- Use the ready-to-paste copy and screenshots in `docs/gumroad/`.
-- Create the paid product and separate free compatibility-checklist product but keep both private/draft until the final build is uploaded.
+**After the first setup issues:** fix onboarding friction before adding features.  
+**After repeated use reports:** improve artwork, subtitle handling, and release packaging.  
+**If many users ask for hosted service:** treat that as a separate security/privacy design problem, not an obvious next step.  
+**If almost nobody uses it:** interview people who looked but did not install; the problem may be positioning, Docker friction, token setup, or lack of demand.
 
-### Tomorrow morning
+## Support rules
 
-1. Merge the reviewed PR.
-2. Tag/build release `0.1.0-beta.1`.
-3. Upload the verified zip to Gumroad and compare the buyer-download hash with the `.sha256` file.
-4. Buy it yourself end-to-end.
-5. Time the setup from zip download to working second screen. If it takes over 15 minutes, simplify the guide before posting publicly.
-6. Post in places where self-hosted/media-server users already gather, following each community’s self-promotion rules.
+- Ask users for redacted Docker logs and setup screenshots, never tokens or URLs containing `setup_nonce=`/`k=` values.
+- Use this redaction command in support requests:
 
-Suggested first channels:
+  ```bash
+  docker compose logs --tail=100 spool 2>&1 | sed -E 's/(setup_nonce=)[^[:space:]&]+/\1REDACTED/g; s/([?&]k=)[^[:space:]&]+/\1REDACTED/g'
+  ```
 
-- Plex/Jellyfin/home-theater communities that allow project posts
-- self-hosted software communities
-- personal networks/friends who already run Plex or Jellyfin
-- Product Hunt later, not day one; polish after beta feedback
+- Do not promise fixed response times.
+- Rotate any real token immediately if it is accidentally posted.
+- Do not let a tip influence privacy, safety, or security decisions.
 
-### What to say
+## Approval boundary
 
-Use a humble beta post:
-
-> I built a local-first second screen for Plex/Jellyfin. It answers “who is that?”, “what just happened?”, “what did they say?”, and “how much is left?” while respecting your exact playback position so it does not spoil the ending. It runs on your own machine, has no account or analytics, and installs on your phone as a PWA. I’m opening a small paid beta to see whether this is worth turning into a polished consumer product. I’d especially love setup feedback from people who already run a home media server.
-
-### What not to promise yet
-
-- “works for every file/subtitle format”
-- “AI always knows exactly who is on screen”
-- “official Plex integration”
-- “native iOS/Android app”
-- “zero setup”
-- “complete content warnings”
-
-## Sales metrics that matter
-
-For the first week, track only these:
-
-1. visitors to checkout
-2. checkout conversion rate
-3. successful installs
-4. time-to-first-working-screen
-5. activation: buyer sees live playback in Spool
-6. repeated use: buyer uses it on two separate movie nights
-7. refund requests and reasons
-
-A good beta outcome is not just revenue. It is proof that strangers can install it and use it twice.
-
-## Decision gates
-
-**After 10 sales:** improve onboarding and packaging; consider a proper landing page/domain.  
-**After 25 sales:** invest in native app packaging, license activation, release signing, and support docs.  
-**After 50 sales or repeated demand:** consider subscription/pro tier, but only if there is an ongoing cost or ongoing value reason.  
-**If fewer than 5 sales after focused outreach:** interview people who looked but did not buy; the problem may be positioning, setup difficulty, or lack of demand.
-
-## Support policy for beta
-
-- One support email/thread.
-- Response target: within 24 hours.
-- Ask buyers for redacted Docker logs and setup screenshots, never tokens or URLs containing `setup_nonce=`/`k=` values.
-- Keep a public FAQ once the same question appears twice.
-- Refund quickly when the product is not a fit; reputation matters more than one beta sale.
-
-## Immediate legal/trust tasks before public launch
-
-- Read the Plex trademark page end to end.
-- Keep the independent-software disclaimer on every public page.
-- Confirm DoesTheDogDie attribution and API terms.
-- Decide whether the license in `LICENSE` is final; the included commercial source-available text is a starting point, not legal advice.
-- Do not make the repository public until the launch scan, secret scan, screenshot review, and license decision are complete.
+The assistant can prepare code, docs, screenshots, drafts, release artifacts, checksums, and audit evidence. The owner must explicitly approve before the repository becomes public, a release is published, sponsorship/tip accounts are enabled, launch posts are made, or a service is exposed beyond localhost/trusted LAN.

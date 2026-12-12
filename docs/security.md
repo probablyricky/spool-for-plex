@@ -1,6 +1,6 @@
 # Security and privacy model
 
-Spool is local-first consumer software. The design goal is that a buyer can use the useful parts without creating a cloud account or trusting a hosted operator with their media library.
+Spool is local-first consumer software. The design goal is that a user can use the useful parts without creating a cloud account or trusting a hosted operator with their media library.
 
 ## What stays local
 
@@ -8,7 +8,7 @@ Spool is local-first consumer software. The design goal is that a buyer can use 
 - active playback state and progress
 - artwork proxy requests
 - bookmarks, reactions, and watch journal entries
-- subtitle excerpts unless the customer intentionally configures a hosted AI provider
+- subtitle excerpts unless the user intentionally configures a hosted AI provider
 - runtime configuration, written owner-only where the operating system supports permissions
 
 ## Network exposure defaults
@@ -41,13 +41,13 @@ They should not receive the media-server token or the whole library catalog.
 
 ## Threat model quick version
 
-Protected assets: media-server tokens, AI keys, local access token, playback history, subtitles, and the buyer’s watch journal.
+Protected assets: media-server tokens, AI keys, local access token, playback history, subtitles, and the user’s watch journal.
 
 Main attackers/risks: someone on the LAN scanning open ports, a malicious webpage trying to drive localhost, a leaked setup URL, a malicious media metadata payload, or a misconfigured reverse proxy.
 
 Mitigations: loopback defaults, random access token on dynamic routes, localhost-only first-run setup, nonce-checked setup POST, owner-only config permissions, strict media path proxying, no cookies before pairing, no secret logging, no unauthenticated internet exposure.
 
-Residual risks buyers must understand:
+Residual risks users must understand:
 
 - Any token-protected LAN app can be attacked by a compromised device on the same LAN.
 - The phone browser stores the local access token so the installed app can reopen. Treat the phone as trusted and use device lock protection.

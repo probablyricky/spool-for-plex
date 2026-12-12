@@ -7,7 +7,7 @@ import tools.build_release as build_release
 
 
 class BuildReleaseTests(unittest.TestCase):
-    def test_verify_archive_accepts_required_customer_bundle(self):
+    def test_verify_archive_accepts_required_user_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive_path = Path(tmp) / "bundle.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:

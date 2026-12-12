@@ -1,7 +1,7 @@
 """Local Spool for Plex broker.
 
 Runs on the home media server. It keeps playback telemetry local, pairs one private
-Telegram user, optionally forwards high-value events/questions to a customer-owned
+Telegram user, optionally forwards high-value events/questions to a user-owned
 automation webhook, and never exposes secrets in logs.
 """
 
