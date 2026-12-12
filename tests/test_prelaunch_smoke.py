@@ -159,6 +159,18 @@ class PrelaunchSmokeTests(unittest.TestCase):
                 _server_type, _server_url, token, _warnings = smoke.resolve_settings(args)
             self.assertEqual(token, "saved-token")
 
+    def test_saved_config_token_is_not_sent_to_an_overridden_server(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "config.json"
+            config.write_text(json.dumps({"media_server_type": "plex", "media_server_url": "http://127.0.0.1:32400", "media_server_token": "saved-token"}), encoding="utf-8")
+            args = argparse.Namespace(server_type=None, server_url="http://192.168.1.50:32400", config=str(config))
+            with unittest.mock.patch.dict("os.environ", {"SPOOL_MEDIA_TOKEN": "env-token"}):
+                _server_type, server_url, token, _warnings = smoke.resolve_settings(args)
+            self.assertEqual(server_url, "http://192.168.1.50:32400")
+            self.assertEqual(token, "env-token")
+
 
     def test_config_loader_rejects_invalid_json(self):
         with tempfile.TemporaryDirectory() as tmp:
