@@ -536,6 +536,9 @@ class CompanionBroker:
                     "event": kind,
                     "rating_key": basis.get("rating_key"),
                     "title": basis.get("display_title") or basis.get("title") or "Unknown title",
+                    "media_title": basis.get("title") or None,
+                    "year": basis.get("year") or None,
+                    "media_type": basis.get("media_type") or None,
                     "position_ms": position,
                     "time_label": format_offset(position),
                     "account_title": basis.get("account_title"),
@@ -1458,21 +1461,30 @@ def default_app_dir() -> Path:
         return Path(override).expanduser()
     if os.name == "nt":
         root = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        path = Path(root) / "Spoolie"
+        return Path(root) / "Spoolie"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Spoolie"
+    root = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(root) / "spoolie"
+
+
+def migrate_legacy_app_dir() -> None:
+    if os.environ.get("SPOOL_DATA_DIR"):
+        return
+    path = default_app_dir()
+    if os.name == "nt":
+        root = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
         legacy = Path(root) / "SpoolForPlex"
     elif sys.platform == "darwin":
-        path = Path.home() / "Library" / "Application Support" / "Spoolie"
         legacy = Path.home() / "Library" / "Application Support" / "SpoolForPlex"
     else:
         root = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-        path = Path(root) / "spoolie"
         legacy = Path(root) / "spool-for-plex"
     try:
         if legacy.exists() and not path.exists():
             legacy.rename(path)
     except OSError:
         pass
-    return path
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -1486,6 +1498,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--once", action="store_true", help="Poll the media server once and exit; useful for setup checks")
     args = parser.parse_args(argv)
+    migrate_legacy_app_dir()
 
     setup_logging(args.log, args.verbose)
     broker = CompanionBroker(args.config, args.state, args.spool)

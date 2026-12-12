@@ -1,9 +1,11 @@
 import json
+import os
 import time
 import unittest
 import urllib.error
 import urllib.parse
 import urllib.request
+from unittest import mock
 
 from spool_for_plex.models import PlaybackState
 from spool_for_plex.plex import parse_metadata_xml
@@ -247,7 +249,7 @@ class FriendlySetupFailureTests(unittest.TestCase):
             service.stop()
 
     def test_endpoint_normalization_keeps_ipv6_hosts_distinct(self):
-        from spool_for_plex.web import normalized_http_endpoint
+        from spool_for_plex.web import preferred_access_url, normalized_http_endpoint
 
         self.assertEqual(
             normalized_http_endpoint("http://[2001:db8::10]:80/v1"),
@@ -261,6 +263,11 @@ class FriendlySetupFailureTests(unittest.TestCase):
             normalized_http_endpoint("http://[2001:db8::10]:81/v1"),
             normalized_http_endpoint("http://[2001:db8::1]:81/v1"),
         )
+
+        broker = type("Broker", (), {"config": {"web_access_token": "token", "web_port": 8787, "web_host": "0.0.0.0"}})()
+        with mock.patch.dict(os.environ, {"SPOOL_IN_DOCKER": "1"}):
+            self.assertEqual(preferred_access_url(broker, "127.0.0.1:8787"), "http://127.0.0.1:8787/?k=token")
+        self.assertEqual(preferred_access_url(broker, "192.0.2.10:8787"), "http://192.0.2.10:8787/?k=token")
 
     def test_blank_ai_key_is_not_reused_when_endpoint_changes(self):
         broker = FakeSetupBroker()
@@ -336,6 +343,8 @@ class FakeSetupBroker(FakeBroker):
     def configure_media_server(self, server_type, server_url, token, allow_lan_access=False, doesthedogdie_api_key="", ai_base_url="", ai_model="", ai_api_key=""):
         self.setup_calls.append((server_type, server_url, token, allow_lan_access, doesthedogdie_api_key, ai_base_url, ai_model, ai_api_key))
         self.complete = True
+        if allow_lan_access:
+            self.config["web_host"] = "0.0.0.0"
         return {"server_type": server_type, "server_url": server_url, "lan_access": allow_lan_access}
 
 

@@ -35,15 +35,10 @@ def letterboxd_csv(watch_journal: list[dict[str, Any]], bookmarks: list[dict[str
         key = str(mark.get("rating_key") or "")
         if key:
             marks_by_key.setdefault(key, []).append(mark)
-    emitted: set[str] = set()
     rows = []
     for item in watch_journal:
         if str(item.get("event") or "") not in {"media_finished", "media_stopped"}:
             continue
-        dedup = str(item.get("id") or "") or f"{item.get('rating_key')}:{item.get('created_at')}:{item.get('event')}"
-        if dedup in emitted:
-            continue
-        emitted.add(dedup)
         key = str(item.get("rating_key") or "")
         marks = marks_by_key.get(key, [])
         tags = ["spoolie"]
@@ -53,7 +48,7 @@ def letterboxd_csv(watch_journal: list[dict[str, Any]], bookmarks: list[dict[str
         rows.append(
             [
                 "",
-                item.get("title") or "Unknown title",
+                item.get("media_title") or item.get("title") or "Unknown title",
                 item.get("year") or "",
                 "",
                 date,

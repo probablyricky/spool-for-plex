@@ -34,6 +34,35 @@ class ExportTests(unittest.TestCase):
         self.assertIn("spoolie,great", lines[1])
         self.assertIn("'=not-a-formula", lines[1])
 
+    def test_letterboxd_export_keeps_repeat_viewings_and_separate_year(self):
+        csv_text = letterboxd_csv(
+            [
+                {
+                    "id": "same-transition-bucket",
+                    "event": "media_finished",
+                    "rating_key": "1",
+                    "title": "Example Movie (2024)",
+                    "media_title": "Example Movie",
+                    "year": 2024,
+                    "created_at": 1770000000,
+                },
+                {
+                    "id": "same-transition-bucket",
+                    "event": "media_finished",
+                    "rating_key": "1",
+                    "title": "Example Movie (2024)",
+                    "media_title": "Example Movie",
+                    "year": 2024,
+                    "created_at": 1770003600,
+                },
+            ],
+            [],
+        )
+        lines = csv_text.splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertIn("Example Movie,2024", lines[1])
+        self.assertIn("Example Movie,2024", lines[2])
+
 
 if __name__ == "__main__":
     unittest.main()

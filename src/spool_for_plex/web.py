@@ -12,6 +12,7 @@ import io
 import json
 import secrets
 import socket
+import os
 import threading
 import time
 import urllib.parse
@@ -420,7 +421,7 @@ def preferred_access_url(broker: Any, host_header: Optional[str] = None) -> str:
         candidate = host_header.split(":", 1)[0].strip().strip("[]").lower()
         if candidate and candidate not in {"127.0.0.1", "localhost", "::1"} and not candidate.endswith(".localhost"):
             host = candidate
-    if not host and str(config.get("web_host") or "") == "0.0.0.0":
+    if not host and str(config.get("web_host") or "") == "0.0.0.0" and not os.environ.get("SPOOL_IN_DOCKER"):
         try:
             probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
@@ -649,12 +650,19 @@ class CompanionWebService:
                 qr_panel = ""
                 if include_private_link and token:
                     access_url = preferred_access_url(broker, self.headers.get("Host"))
-                    qr = qr_svg(access_url)
-                    qr_panel = (
-                        "<section class='qr-panel'><div class='qr'>" + qr + "</div>"
-                        "<p><strong>Scan once on your phone.</strong> The QR code is generated locally and contains your private access link; anyone who scans it can use this second screen.</p></section>"
-                    )
-                body = f"""<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spoolie setup complete</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}}.card{{max-width:640px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}}h1{{font-size:44px;line-height:1;margin:0 0 12px}}p{{color:#c8c5d9;line-height:1.55}}a{{color:#b7a9ff;font-weight:700}}.qr-panel{{display:grid;grid-template-columns:180px 1fr;gap:22px;align-items:center;margin:24px 0;padding:18px;border-radius:22px;background:#0d0d16}}.qr svg{{width:180px;height:180px;background:white;border-radius:14px;padding:8px}}@media(max-width:560px){{.qr-panel{{grid-template-columns:1fr}}}}.hint{{font-size:.88rem;color:#918ca6}}</style></head><body><main class='card'><h1>Spoolie is ready.</h1><p>Spoolie is connected. Restart the app if you changed network access, then scan the local QR code or open your private second-screen link.</p>{qr_panel}{f"<p><a href='/?k={html.escape(token)}'>Open Spoolie</a></p>" if token else "<p>Open the private link written to <code>WEB_URL.txt</code>.</p>"}<p class='hint'>If the scanned link does not open on your phone, reopen setup on this computer and enable home-network access; Docker users must also publish the port intentionally.</p></main></body></html>""".encode("utf-8")
+                    qr_host = urllib.parse.urlsplit(access_url).hostname or ""
+                    if qr_host not in {"127.0.0.1", "localhost", "::1"}:
+                        qr = qr_svg(access_url)
+                        qr_panel = (
+                            "<section class='qr-panel'><div class='qr'>" + qr + "</div>"
+                            "<p><strong>Scan once on your phone.</strong> The QR code is generated locally and contains your private access link; anyone who scans it can use this second screen.</p></section>"
+                        )
+                    else:
+                        qr_panel = (
+                            "<section class='qr-panel'><p><strong>Phone setup needs a network address.</strong> "
+                            "Open this completion page using the computer's LAN or Tailscale address, then scan the refreshed locally generated QR code. Docker users must also publish the port intentionally.</p></section>"
+                        )
+                body = f"""<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spoolie setup complete</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}}.card{{max-width:640px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}}h1{{font-size:44px;line-height:1;margin:0 0 12px}}p{{color:#c8c5d9;line-height:1.55}}a{{color:#b7a9ff;font-weight:700}}.qr-panel{{display:grid;grid-template-columns:180px 1fr;gap:22px;align-items:center;margin:24px 0;padding:18px;border-radius:22px;background:#0d0d16}}.qr svg{{width:180px;height:180px;background:white;border-radius:14px;padding:8px}}@media(max-width:560px){{.qr-panel{{grid-template-columns:1fr}}}}.hint{{font-size:.88rem;color:#918ca6}}</style></head><body><main class='card'><h1>Spoolie is ready.</h1><p>Spoolie is connected. Restart the app if you changed network access, then scan the local QR code or open your private second-screen link.</p>{qr_panel}{f"<p><a href='/?k={html.escape(token)}'>Open Spoolie</a></p>" if token else "<p>Open the private link written to <code>WEB_URL.txt</code>.</p>"}<p class='hint'>If the scanned link does not open on your phone, reopen setup or this completion page using the computer's LAN address, then scan the refreshed QR code; Docker users must also publish the port intentionally.</p></main></body></html>""".encode("utf-8")
                 headers = {"Cache-Control": "no-store"}
                 if include_private_link and self._token_matches(self._token_from_query()):
                     headers["Set-Cookie"] = f"{ACCESS_COOKIE}={access_token}; Path=/; SameSite=Lax; HttpOnly"

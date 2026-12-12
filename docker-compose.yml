@@ -9,11 +9,11 @@ services:
       # when you intentionally want phone access on your trusted home LAN.
       - "127.0.0.1:8787:8787"
     volumes:
-      - spoolie-data:/data
+      - spool-data:/data
     environment:
       SPOOL_DATA_DIR: /data
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
 volumes:
-  spoolie-data:
+  spool-data:
