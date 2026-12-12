@@ -843,6 +843,17 @@ class DockerWebUrlTests(unittest.TestCase):
             self.assertEqual(service_class.call_args.args[1], "172.18.0.2")
             self.assertEqual(broker.config.get("web_host"), "127.0.0.1")
 
+    def test_web_url_file_follows_runtime_host_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            broker, _, _ = BrokerTests().make_broker(tmp)
+            broker.config["web_access_token"] = "private-token"
+            broker.config["web_host"] = "0.0.0.0"
+            broker.web_host_override = "127.0.0.1"
+            broker._write_web_url_file()
+            text = (Path(tmp) / "WEB_URL.txt").read_text(encoding="utf-8")
+            self.assertIn("http://127.0.0.1:8787/?k=private-token", text)
+            self.assertNotIn("http://192.", text)
+
     def test_docker_container_bind_host_prefers_non_loopback_ipv4(self):
         infos = [(None, None, None, None, ("172.18.0.2", 0)), (None, None, None, None, ("127.0.0.1", 0))]
         with mock.patch("socket.getaddrinfo", return_value=infos):

@@ -675,7 +675,8 @@ class CompanionBroker:
         if public_host:
             urls.append(f"http://{public_host}:{port}/?k={token}")
         running_in_docker = bool(os.environ.get("SPOOL_IN_DOCKER"))
-        lan_enabled = str(self.config.get("web_host") or "127.0.0.1") == "0.0.0.0"
+        effective_web_host = self.web_host_override or str(self.config.get("web_host") or "127.0.0.1")
+        lan_enabled = effective_web_host == "0.0.0.0"
         if lan_enabled and not running_in_docker:
             try:
                 probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
