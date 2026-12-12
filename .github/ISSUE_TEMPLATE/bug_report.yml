@@ -1,0 +1,57 @@
+name: Bug report
+description: Report something broken in Spoolie
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. **Never paste tokens, passwords, private server URLs, or full config files into an issue.**
+  - type: dropdown
+    id: server
+    attributes:
+      label: Media server
+      description: Which server were you using?
+      options:
+        - Plex
+        - Jellyfin
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Install method
+      description: How are you running Spoolie?
+      options:
+        - Docker or Docker Compose
+        - Python package or source checkout
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and device
+      description: For example, Windows 11, macOS 15, Ubuntu 24.04, iPhone Safari, or Android Chrome.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        1. Opened...
+        2. Selected...
+        3. Expected..., but...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant errors or logs
+      description: Optional. Paste only short error excerpts with secrets, tokens, and private hostnames removed.
+      render: text
+    validations:
+      required: false
