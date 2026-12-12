@@ -171,6 +171,28 @@ class PrelaunchSmokeTests(unittest.TestCase):
             self.assertEqual(server_url, "http://192.168.1.50:32400")
             self.assertEqual(token, "env-token")
 
+    def test_overridden_server_does_not_use_discovered_local_admin_token(self):
+        import argparse
+
+        args = argparse.Namespace(server_type=None, server_url="http://192.168.1.50:32400", config=None)
+        with unittest.mock.patch.dict("os.environ", {}, clear=True), unittest.mock.patch("spool_for_plex.media.discover_plex_token", return_value="local-admin-token"):
+            with self.assertRaises(smoke.SmokeConfigurationError) as caught:
+                smoke.resolve_settings(args)
+        self.assertIn("no media-server token", str(caught.exception))
+
+    def test_valid_cli_target_ignores_invalid_unused_saved_settings(self):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "config.json"
+            config.write_text(json.dumps({"media_server_type": "not-a-server", "media_server_url": "not a url", "media_server_token": "saved-token"}), encoding="utf-8")
+            args = argparse.Namespace(server_type="plex", server_url="http://192.168.1.50:32400", config=str(config))
+            with unittest.mock.patch.dict("os.environ", {"SPOOL_MEDIA_TOKEN": "env-token"}, clear=True):
+                server_type, server_url, token, _warnings = smoke.resolve_settings(args)
+            self.assertEqual(server_type, "plex")
+            self.assertEqual(server_url, "http://192.168.1.50:32400")
+            self.assertEqual(token, "env-token")
+
 
     def test_config_loader_rejects_invalid_json(self):
         with tempfile.TemporaryDirectory() as tmp:

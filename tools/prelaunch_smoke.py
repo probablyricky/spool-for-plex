@@ -61,6 +61,18 @@ def config_permission_warning(path: Path) -> Optional[str]:
     return None
 
 
+def explicit_media_token_from_environment(server_type: str) -> Optional[str]:
+    generic = os.environ.get("SPOOL_MEDIA_TOKEN")
+    if generic and generic.strip():
+        return generic.strip()
+    names = ("JELLYFIN_API_KEY", "JELLYFIN_TOKEN") if normalize_server_type(server_type) == "jellyfin" else ("PLEX_TOKEN", "X_PLEX_TOKEN")
+    for name in names:
+        value = os.environ.get(name)
+        if value and value.strip():
+            return value.strip()
+    return None
+
+
 def resolve_settings(args: argparse.Namespace) -> tuple[str, str, str, list[str]]:
     warnings: list[str] = []
     config: dict[str, Any] = {}
@@ -71,23 +83,31 @@ def resolve_settings(args: argparse.Namespace) -> tuple[str, str, str, list[str]
         if permission_warning:
             warnings.append(permission_warning)
 
-    server_type = normalize_server_type(args.server_type or config.get("media_server_type") or "plex")
+    if args.server_type:
+        server_type = normalize_server_type(args.server_type)
+    else:
+        server_type = normalize_server_type(config.get("media_server_type") or "plex")
     server_url = args.server_url or config.get("media_server_url") or config.get("plex_base_url")
     if not server_url:
         server_url = "http://127.0.0.1:8096" if server_type == "jellyfin" else "http://127.0.0.1:32400"
     server_url = validate_server_url(server_url)
 
-    config_type = normalize_server_type(config.get("media_server_type") or "plex")
-    config_url = config.get("media_server_url") or config.get("plex_base_url")
-    if not config_url:
-        config_url = "http://127.0.0.1:8096" if config_type == "jellyfin" else "http://127.0.0.1:32400"
     try:
+        config_type = normalize_server_type(config.get("media_server_type") or "plex")
+        config_url = config.get("media_server_url") or config.get("plex_base_url")
+        if not config_url:
+            config_url = "http://127.0.0.1:8096" if config_type == "jellyfin" else "http://127.0.0.1:32400"
         same_config_target = bool(config) and server_type == config_type and server_url == validate_server_url(config_url)
-    except SmokeConfigurationError:
+    except (SmokeConfigurationError, MediaConfigurationError):
         same_config_target = False
 
+    target_overridden = bool(args.server_type or args.server_url)
+    allow_local_discovery = same_config_target or (not config and not target_overridden)
     config_token = config.get("media_server_token") if same_config_target else None
-    token = config_token or media_token_from_environment(server_type)
+    if allow_local_discovery:
+        token = config_token or media_token_from_environment(server_type)
+    else:
+        token = config_token or explicit_media_token_from_environment(server_type)
     if not token or not str(token).strip():
         raise SmokeConfigurationError(
             "no media-server token found; set SPOOL_MEDIA_TOKEN, use the server-specific token environment variable, or pass --config"
