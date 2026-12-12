@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest an idea or improvement for Spoolie
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Small, concrete suggestions are easiest to review.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Tell us what is confusing, missing, or harder than it should be.
+      placeholder: I wish Spoolie could...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to see?
+      description: Describe the feature or change you have in mind.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Playback companion
+        - Plex or Jellyfin connection
+        - AI answers
+        - Watch journal or export
+        - Notifications or automation
+        - Something else
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Have you found a workaround or another approach?
+    validations:
+      required: false
