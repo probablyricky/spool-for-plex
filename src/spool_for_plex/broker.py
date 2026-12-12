@@ -173,6 +173,7 @@ class CompanionBroker:
         self._dtdd_client: Optional[DoesTheDogDieClient] = None
         self._recent_web_actions: dict[str, float] = {}
         self.web_service: Optional[CompanionWebService] = None
+        self.web_host_override: Optional[str] = None
 
         if plex_client is None:
             plex_client = client_from_config(self.config)
@@ -283,7 +284,7 @@ class CompanionBroker:
             try:
                 self.web_service = CompanionWebService(
                     self,
-                    str(self.config.get("web_host") or "127.0.0.1"),
+                    self.web_host_override or str(self.config.get("web_host") or "127.0.0.1"),
                     int(self.config.get("web_port", 8787)),
                     str(self.config.get("web_access_token") or ""),
                 )
@@ -1392,9 +1393,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     signal.signal(signal.SIGTERM, request_stop)
     if args.host:
-        broker.config["web_host"] = args.host
+        broker.web_host_override = args.host
     elif os.environ.get("SPOOL_IN_DOCKER") and str(broker.config.get("web_host") or "127.0.0.1") == "127.0.0.1":
-        broker.config["web_host"] = docker_container_bind_host()
+        broker.web_host_override = docker_container_bind_host()
     if args.port is not None:
         broker.config["web_port"] = args.port
     if args.once:

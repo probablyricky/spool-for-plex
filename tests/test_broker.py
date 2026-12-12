@@ -822,6 +822,27 @@ class DockerWebUrlTests(unittest.TestCase):
             self.assertIn("automation webhook", result["message"])
 
 
+    def test_web_host_override_is_runtime_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            broker, _, _ = BrokerTests().make_broker(tmp)
+            broker.web_host_override = "172.18.0.2"
+            broker.stop_event.set()
+
+            class FakeWebService:
+                port = 8787
+                setup_nonce = "nonce"
+
+                def start(self):
+                    pass
+
+                def stop(self):
+                    pass
+
+            with mock.patch("spool_for_plex.broker.CompanionWebService", return_value=FakeWebService()) as service_class:
+                broker.run()
+            self.assertEqual(service_class.call_args.args[1], "172.18.0.2")
+            self.assertEqual(broker.config.get("web_host"), "127.0.0.1")
+
     def test_docker_container_bind_host_prefers_non_loopback_ipv4(self):
         infos = [(None, None, None, None, ("172.18.0.2", 0)), (None, None, None, None, ("127.0.0.1", 0))]
         with mock.patch("socket.getaddrinfo", return_value=infos):
