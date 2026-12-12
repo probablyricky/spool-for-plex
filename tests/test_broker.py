@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from spool_for_plex.broker import CompanionBroker, setup_logging
+from spool_for_plex.broker import CompanionBroker, docker_container_bind_host, setup_logging
 from spool_for_plex.forwarder import NullForwarder, WebhookForwarder
 from spool_for_plex.models import PlaybackState
 from spool_for_plex.telegram import extract_interaction
@@ -820,6 +820,48 @@ class DockerWebUrlTests(unittest.TestCase):
             result = broker.handle_web_action("question", {"question": "Why did that happen?"})
             self.assertFalse(result["ok"])
             self.assertIn("automation webhook", result["message"])
+
+
+    def test_web_host_override_is_runtime_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            broker, _, _ = BrokerTests().make_broker(tmp)
+            broker.web_host_override = "172.18.0.2"
+            broker.stop_event.set()
+
+            class FakeWebService:
+                port = 8787
+                setup_nonce = "nonce"
+
+                def start(self):
+                    pass
+
+                def stop(self):
+                    pass
+
+            with mock.patch("spool_for_plex.broker.CompanionWebService", return_value=FakeWebService()) as service_class:
+                broker.run()
+            self.assertEqual(service_class.call_args.args[1], "172.18.0.2")
+            self.assertEqual(broker.config.get("web_host"), "127.0.0.1")
+
+    def test_web_url_file_follows_runtime_host_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            broker, _, _ = BrokerTests().make_broker(tmp)
+            broker.config["web_access_token"] = "private-token"
+            broker.config["web_host"] = "0.0.0.0"
+            broker.web_host_override = "127.0.0.1"
+            broker._write_web_url_file()
+            text = (Path(tmp) / "WEB_URL.txt").read_text(encoding="utf-8")
+            self.assertIn("http://127.0.0.1:8787/?k=private-token", text)
+            self.assertNotIn("http://192.", text)
+
+    def test_docker_container_bind_host_prefers_non_loopback_ipv4(self):
+        infos = [(None, None, None, None, ("172.18.0.2", 0)), (None, None, None, None, ("127.0.0.1", 0))]
+        with mock.patch("socket.getaddrinfo", return_value=infos):
+            self.assertEqual(docker_container_bind_host(), "172.18.0.2")
+
+    def test_docker_container_bind_host_falls_back_to_loopback(self):
+        with mock.patch("socket.getaddrinfo", side_effect=OSError("no address")):
+            self.assertEqual(docker_container_bind_host(), "127.0.0.1")
 
 
 

@@ -55,6 +55,16 @@ class JellyfinClient:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise JellyfinError("Jellyfin returned invalid JSON") from exc
 
+    def get_server_identity(self) -> dict[str, str]:
+        payload = self._get_json("/System/Info")
+        if not isinstance(payload, dict) or not payload.get("Version") or not (payload.get("Id") or payload.get("ServerName")):
+            raise JellyfinError("server did not return a valid Jellyfin identity")
+        return {
+            "server_id": str(payload.get("Id") or ""),
+            "server_name": str(payload.get("ServerName") or ""),
+            "version": str(payload.get("Version")),
+        }
+
     def get_sessions(self) -> list[PlaybackState]:
         payload = self._get_json("/Sessions")
         if not isinstance(payload, list):

@@ -173,6 +173,7 @@ class CompanionBroker:
         self._dtdd_client: Optional[DoesTheDogDieClient] = None
         self._recent_web_actions: dict[str, float] = {}
         self.web_service: Optional[CompanionWebService] = None
+        self.web_host_override: Optional[str] = None
 
         if plex_client is None:
             plex_client = client_from_config(self.config)
@@ -283,7 +284,7 @@ class CompanionBroker:
             try:
                 self.web_service = CompanionWebService(
                     self,
-                    str(self.config.get("web_host") or "127.0.0.1"),
+                    self.web_host_override or str(self.config.get("web_host") or "127.0.0.1"),
                     int(self.config.get("web_port", 8787)),
                     str(self.config.get("web_access_token") or ""),
                 )
@@ -674,7 +675,8 @@ class CompanionBroker:
         if public_host:
             urls.append(f"http://{public_host}:{port}/?k={token}")
         running_in_docker = bool(os.environ.get("SPOOL_IN_DOCKER"))
-        lan_enabled = str(self.config.get("web_host") or "127.0.0.1") == "0.0.0.0"
+        effective_web_host = self.web_host_override or str(self.config.get("web_host") or "127.0.0.1")
+        lan_enabled = effective_web_host == "0.0.0.0"
         if lan_enabled and not running_in_docker:
             try:
                 probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1346,6 +1348,19 @@ class CompanionBroker:
         }
 
 
+def docker_container_bind_host() -> str:
+    """Return the container's primary IPv4 address, or loopback when it cannot be known."""
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, family=socket.AF_INET, type=socket.SOCK_STREAM)
+    except OSError:
+        return "127.0.0.1"
+    for info in infos:
+        address = str(info[4][0])
+        if address and not address.startswith("127."):
+            return address
+    return "127.0.0.1"
+
+
 def default_app_dir() -> Path:
     override = os.environ.get("SPOOL_DATA_DIR")
     if override:
@@ -1379,7 +1394,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     signal.signal(signal.SIGTERM, request_stop)
     if args.host:
-        broker.config["web_host"] = args.host
+        broker.web_host_override = args.host
+    elif os.environ.get("SPOOL_IN_DOCKER") and str(broker.config.get("web_host") or "127.0.0.1") == "127.0.0.1":
+        broker.web_host_override = docker_container_bind_host()
     if args.port is not None:
         broker.config["web_port"] = args.port
     if args.once:

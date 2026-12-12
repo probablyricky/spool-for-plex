@@ -14,7 +14,7 @@ Spool is local-first consumer software. The design goal is that a buyer can use 
 ## Network exposure defaults
 
 - The Python app binds to `127.0.0.1` by default.
-- Docker Compose publishes `127.0.0.1:8787` by default.
+- Docker Compose publishes `127.0.0.1:8787` by default; inside the container the app binds the primary container interface rather than every interface unless LAN access is explicitly enabled.
 - LAN access is opt-in because phones normally need it.
 - Even when LAN access is enabled, playback state, artwork, and actions require a random access token. The static app shell may load without data so installed PWAs can reuse a locally saved token.
 - Setup is localhost-only. After completion it requires the private access token and no longer discloses the private link on the completion page.
@@ -63,6 +63,8 @@ Residual risks buyers must understand:
 - [ ] `repo_standards_scan.py . --no-metadata` passes
 - [ ] Docker image builds cleanly
 - [ ] browser QA covers setup, locked state, mobile viewport, idle state, and playback state
+- [ ] `tools/prelaunch_smoke.py` passes against a live Plex or Jellyfin playback session
+- [ ] `tools/build_release.py` verifies the release zip and writes a matching SHA-256 file
 - [ ] README matches the actual quickstart and limitations
 - [ ] no real tokens or personal paths are committed
 - [ ] rollback instructions are documented

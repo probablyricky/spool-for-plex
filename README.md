@@ -123,13 +123,14 @@ Repository layout:
 src/spool_for_plex/       broker, Plex/Jellyfin adapters, web app, AI/content helpers
 src/spool_for_plex/web_assets/  mobile-first PWA HTML/CSS/JS
 tests/                    unit and local HTTP tests
-tools/                    credential-free demos and utility checks
+tools/                    release builder, live smoke check, credential-free demos, and asset capture
 docs/                     setup, security, launch, and operations guides
 examples/                 sample payloads used by parser tests
 ```
 
 ## Product launch material
 
+- [Gumroad launch kit](docs/gumroad/README.md) — ready-to-paste listing, real UI assets, buyer install guide, and go-live checklist
 - [Beginner launch and monetization playbook](docs/launch-playbook.md)
 - [Customer setup guide](docs/setup.md)
 - [Security and privacy model](docs/security.md)

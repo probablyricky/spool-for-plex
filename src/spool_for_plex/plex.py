@@ -93,6 +93,18 @@ class PlexClient:
     def _get(self, path: str) -> bytes:
         return self._open(path)[0]
 
+    def get_server_identity(self) -> dict[str, str]:
+        try:
+            root = ET.fromstring(self._get("/identity"))
+        except ET.ParseError as exc:
+            raise PlexError("Plex returned invalid identity XML") from exc
+        if root.tag != "MediaContainer" or not root.attrib.get("machineIdentifier") or not root.attrib.get("version"):
+            raise PlexError("server did not return a valid Plex identity")
+        return {
+            "machine_identifier": str(root.attrib.get("machineIdentifier")),
+            "version": str(root.attrib.get("version")),
+        }
+
     def get_sessions_xml(self) -> bytes:
         return self._get("/status/sessions")
 
