@@ -10,7 +10,7 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_OPENER = urllib.request.build_opener(NoRedirectHandler())
+_OPENER = urllib.request.build_opener(NoRedirectHandler(), urllib.request.ProxyHandler({}))
 
 
 def secure_urlopen(request, timeout: float):
