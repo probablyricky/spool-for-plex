@@ -1,6 +1,6 @@
 # Security and privacy model
 
-Spool is local-first consumer software. The design goal is that a user can use the useful parts without creating a cloud account or trusting a hosted operator with their media library.
+Spoolie is local-first consumer software. The design goal is that a user can use the useful parts without creating a cloud account or trusting a hosted operator with their media library.
 
 ## What stays local
 

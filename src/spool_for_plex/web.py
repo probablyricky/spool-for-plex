@@ -8,8 +8,10 @@ artwork proxy. Media-server tokens stay inside the broker process.
 from __future__ import annotations
 
 import html
+import io
 import json
 import secrets
+import socket
 import threading
 import time
 import urllib.parse
@@ -19,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
+from .exporting import letterboxd_csv
 from .wikidata import format_money, format_release_date
 
 ASSET_DIR = Path(__file__).with_name("web_assets")
@@ -394,6 +397,46 @@ def build_display_payload(broker: Any) -> dict[str, Any]:
     return payload
 
 
+def qr_svg(data: str, border: int = 2) -> str:
+    """Render a QR code locally as SVG without contacting an external service."""
+    import qrcode
+    import qrcode.image.svg
+
+    image = qrcode.make(data, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=border)
+    output = io.BytesIO()
+    image.save(output)
+    return output.getvalue().decode("utf-8")
+
+
+def preferred_access_url(broker: Any, host_header: Optional[str] = None) -> str:
+    config = getattr(broker, "config", {}) or {}
+    token = str(config.get("web_access_token") or "")
+    port = int(config.get("web_port", 8787))
+    public_host = str(config.get("web_public_host") or "").strip()
+    host = ""
+    if public_host:
+        host = public_host
+    elif host_header:
+        candidate = host_header.split(":", 1)[0].strip().strip("[]").lower()
+        if candidate and candidate not in {"127.0.0.1", "localhost", "::1"} and not candidate.endswith(".localhost"):
+            host = candidate
+    if not host and str(config.get("web_host") or "") == "0.0.0.0":
+        try:
+            probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                probe.connect(("192.0.2.1", 80))
+                local_ip = str(probe.getsockname()[0])
+            finally:
+                probe.close()
+            if local_ip and not local_ip.startswith("127."):
+                host = local_ip
+        except OSError:
+            pass
+    if not host:
+        host = "127.0.0.1"
+    return f"http://{host}:{port}/?k={urllib.parse.quote(token)}"
+
+
 def _json_bytes(payload: dict[str, Any]) -> bytes:
     return json.dumps(payload, separators=(",", ":")).encode("utf-8")
 
@@ -425,7 +468,7 @@ def friendly_setup_error(exc: Exception, server_type: str) -> str:
         return f"Could not reach a {server_name} server at that address — make sure it is running and reachable from this machine."
     if "ai endpoint" in lower or "use https://" in lower:
         return raw
-    return f"Spool could not connect to {server_name}. Check the server address and token, then try again."
+    return f"Spoolie could not connect to {server_name}. Check the server address and token, then try again."
 
 
 class BoundedThreadingHTTPServer(ThreadingHTTPServer):
@@ -494,7 +537,7 @@ class CompanionWebService:
         service = self
 
         class Handler(BaseHTTPRequestHandler):
-            server_version = "SpoolForPlexWeb/0.1"
+            server_version = "SpoolieWeb/0.1"
 
             def log_message(self, format: str, *args: Any) -> None:
                 return
@@ -547,7 +590,7 @@ class CompanionWebService:
                 )
 
             def _forbidden(self) -> None:
-                body = b"""<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spool for Plex locked</title><body style='background:#08080d;color:white;font-family:system-ui;display:grid;place-items:center;min-height:100vh'><div><h1>Spool for Plex is locked</h1><p>Open the private local URL from WEB_URL.txt on the computer running Spool.</p></div>"""
+                body = b"""<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spoolie locked</title><body style='background:#08080d;color:white;font-family:system-ui;display:grid;place-items:center;min-height:100vh'><div><h1>Spoolie is locked</h1><p>Open the private local URL from WEB_URL.txt on the computer running Spoolie.</p></div>"""
                 self._send_bytes(body, "text/html; charset=utf-8", 403, {"Cache-Control": "no-store"})
 
             def _setup_allowed_from_host(self) -> bool:
@@ -603,12 +646,23 @@ class CompanionWebService:
 
             def _setup_complete_page(self, include_private_link: bool = False) -> None:
                 token = urllib.parse.quote(str(broker.config.get("web_access_token") or "")) if include_private_link else ""
-                body = f"""<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spool setup complete</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}}.card{{max-width:560px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}}h1{{font-size:44px;line-height:1;margin:0 0 12px}}p{{color:#c8c5d9;line-height:1.55}}a{{color:#b7a9ff;font-weight:700}}</style></head><body><main class='card'><h1>Spool is ready.</h1><p>Spool is connected. Restart the app if you changed network access, then open your private second-screen link.</p>{f"<p><a href='/?k={html.escape(token)}'>Open Spool</a></p>" if token else "<p>Open the private link written to <code>WEB_URL.txt</code>.</p>"}</main></body></html>""".encode("utf-8")
-                self._send_bytes(body, "text/html; charset=utf-8", 200, {"Cache-Control": "no-store"})
+                qr_panel = ""
+                if include_private_link and token:
+                    access_url = preferred_access_url(broker, self.headers.get("Host"))
+                    qr = qr_svg(access_url)
+                    qr_panel = (
+                        "<section class='qr-panel'><div class='qr'>" + qr + "</div>"
+                        "<p><strong>Scan once on your phone.</strong> The QR code is generated locally and contains your private access link; anyone who scans it can use this second screen.</p></section>"
+                    )
+                body = f"""<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Spoolie setup complete</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}}.card{{max-width:640px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}}h1{{font-size:44px;line-height:1;margin:0 0 12px}}p{{color:#c8c5d9;line-height:1.55}}a{{color:#b7a9ff;font-weight:700}}.qr-panel{{display:grid;grid-template-columns:180px 1fr;gap:22px;align-items:center;margin:24px 0;padding:18px;border-radius:22px;background:#0d0d16}}.qr svg{{width:180px;height:180px;background:white;border-radius:14px;padding:8px}}@media(max-width:560px){{.qr-panel{{grid-template-columns:1fr}}}}.hint{{font-size:.88rem;color:#918ca6}}</style></head><body><main class='card'><h1>Spoolie is ready.</h1><p>Spoolie is connected. Restart the app if you changed network access, then scan the local QR code or open your private second-screen link.</p>{qr_panel}{f"<p><a href='/?k={html.escape(token)}'>Open Spoolie</a></p>" if token else "<p>Open the private link written to <code>WEB_URL.txt</code>.</p>"}<p class='hint'>If the scanned link does not open on your phone, reopen setup on this computer and enable home-network access; Docker users must also publish the port intentionally.</p></main></body></html>""".encode("utf-8")
+                headers = {"Cache-Control": "no-store"}
+                if include_private_link and self._token_matches(self._token_from_query()):
+                    headers["Set-Cookie"] = f"{ACCESS_COOKIE}={access_token}; Path=/; SameSite=Lax; HttpOnly"
+                self._send_bytes(body, "text/html; charset=utf-8", 200, headers)
 
 
             def _first_run_instructions_page(self) -> None:
-                body = """<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Finish Spool setup</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}.card{max-width:560px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}h1{font-size:42px;line-height:1;margin:0 0 12px}p{color:#c8c5d9;line-height:1.55}code{color:#fff;background:#252536;padding:2px 6px;border-radius:6px}</style></head><body><main class='card'><h1>Finish Spool setup.</h1><p>For your privacy, Spool does not hand its first-run setup key to browsers or other users on this machine.</p><p>Copy the exact <code>First-run setup</code> link from the terminal or Docker logs where Spool is running, then open it in this browser.</p></main></body></html>""".encode("utf-8")
+                body = """<!doctype html><html lang='en'><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>Finish Spoolie setup</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090911;color:white;font-family:system-ui}.card{max-width:560px;padding:40px;border-radius:28px;background:#151522;border:1px solid #343446}h1{font-size:42px;line-height:1;margin:0 0 12px}p{color:#c8c5d9;line-height:1.55}code{color:#fff;background:#252536;padding:2px 6px;border-radius:6px}</style></head><body><main class='card'><h1>Finish Spoolie setup.</h1><p>For your privacy, Spoolie does not hand its first-run setup key to browsers or other users on this machine.</p><p>Copy the exact <code>First-run setup</code> link from the terminal or Docker logs where Spoolie is running, then open it in this browser.</p></main></body></html>""".encode("utf-8")
                 self._send_bytes(body, "text/html; charset=utf-8", 200, {"Cache-Control": "no-store"})
 
             def do_GET(self) -> None:
@@ -620,11 +674,18 @@ class CompanionWebService:
 
                 if path == "/setup":
                     if setup_required and not self._setup_query_nonce_valid():
-                        self._send_json({"error": "open the exact setup link printed in the local Spool logs"}, 403)
+                        self._send_json({"error": "open the exact setup link printed in the local Spoolie logs"}, 403)
                     elif setup_required or authorized:
                         self._serve_setup_page()
                     else:
                         self._setup_complete_page(False)
+                    return
+
+                if path == "/setup-complete":
+                    if not authorized:
+                        self._send_json({"error": "unauthorized"}, 401)
+                    else:
+                        self._setup_complete_page(True)
                     return
 
                 if setup_required and path in {"/", "/index.html"} and not authorized:
@@ -661,6 +722,25 @@ class CompanionWebService:
 
                 if path == "/api/state":
                     self._send_json(build_display_payload(broker))
+                    return
+
+                if path == "/api/export/letterboxd.csv":
+                    try:
+                        journal = list(broker.current_watch_journal() or [])
+                        bookmarks = list(broker.current_bookmarks() or [])
+                    except Exception:
+                        self._send_json({"error": "export unavailable"}, 500)
+                        return
+                    body = letterboxd_csv(journal, bookmarks).encode("utf-8")
+                    self._send_bytes(
+                        body,
+                        "text/csv; charset=utf-8",
+                        200,
+                        {
+                            "Cache-Control": "no-store",
+                            "Content-Disposition": 'attachment; filename="spoolie-letterboxd-watch-journal.csv"',
+                        },
+                    )
                     return
 
                 if path == "/art":
@@ -744,11 +824,11 @@ class CompanionWebService:
                         service.rotate_setup_nonce()
                     if "application/json" in content_type:
                         token_query = urllib.parse.quote(str(broker.config.get("web_access_token") or ""))
-                        self._send_json({"ok": True, "result": result, "open_url": f"/?k={token_query}"})
+                        self._send_json({"ok": True, "result": result, "open_url": f"/setup-complete?k={token_query}"})
                     else:
                         token_query = urllib.parse.quote(str(broker.config.get("web_access_token") or ""))
                         self.send_response(303)
-                        self.send_header("Location", f"/?k={token_query}")
+                        self.send_header("Location", f"/setup-complete?k={token_query}")
                         self.send_header("Content-Length", "0")
                         self.end_headers()
                     return

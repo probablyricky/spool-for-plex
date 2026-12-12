@@ -9,7 +9,7 @@ import urllib.request
 from datetime import datetime
 from typing import Any, Optional
 
-USER_AGENT = "SpoolForPlex/0.1 local consumer lookup"
+USER_AGENT = "Spoolie/0.1 local consumer lookup"
 SPARQL_URL = "https://query.wikidata.org/sparql"
 API_URL = "https://www.wikidata.org/w/api.php"
 

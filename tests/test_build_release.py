@@ -14,14 +14,14 @@ class BuildReleaseTests(unittest.TestCase):
                 for name in sorted(build_release.REQUIRED_ARCHIVE_FILES):
                     archive.writestr(name, "ok")
                 for index in range(20):
-                    archive.writestr(f"spool-for-plex/src/file{index}.py", "ok")
+                    archive.writestr(f"spoolie/src/file{index}.py", "ok")
             self.assertEqual(build_release.verify_archive(archive_path), [])
 
     def test_verify_archive_rejects_env_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive_path = Path(tmp) / "bundle.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr("spool-for-plex/.env", "secret")
+                archive.writestr("spoolie/.env", "secret")
             errors = build_release.verify_archive(archive_path)
             self.assertTrue(any("forbidden" in error for error in errors))
 

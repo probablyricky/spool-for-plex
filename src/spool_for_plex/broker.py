@@ -1,4 +1,4 @@
-"""Local Spool for Plex broker.
+"""Local Spoolie broker.
 
 Runs on the home media server. It keeps playback telemetry local, pairs one private
 Telegram user, optionally forwards high-value events/questions to a user-owned
@@ -83,6 +83,7 @@ WEB_COMPANION_ACTIONS = {
     "explain": ("explain_scene", "Explain this scene"),
     "who": ("who_is_that", "Who is that?"),
     "dialogue": ("dialogue", "What did they say?"),
+    "catch_up": ("catch_up", "Catch up"),
     "director": ("director", "Who directed it?"),
     "year": ("year", "What year is it?"),
     "time_left": ("time_left", "How much time left?"),
@@ -279,7 +280,7 @@ class CompanionBroker:
         }
 
     def run(self) -> None:
-        self.log.info("Starting Spool for Plex broker")
+        self.log.info("Starting Spoolie broker")
         if self.config.get("web_enabled", True):
             try:
                 self.web_service = CompanionWebService(
@@ -302,7 +303,7 @@ class CompanionBroker:
         if self.telegram is not None:
             self._start_telegram_thread()
         else:
-            self.log.warning("Telegram token missing; Plex events will run and Telegram will retry automatically")
+            self.log.info("Telegram is not configured; the browser second screen works without it")
         plex_thread = threading.Thread(target=self._plex_loop, name="plex-loop", daemon=True)
         plex_thread.start()
         try:
@@ -572,6 +573,29 @@ class CompanionBroker:
         answer = self._answer_fast_interaction(interaction)
         if answer:
             return {"ok": True, "message": label, "answer": answer, "answer_kind": "fast"}
+        if action == "catch_up":
+            fallback = self._local_catch_up_answer(playback)
+            if fallback:
+                return {"ok": True, "message": label, "answer": fallback, "answer_kind": "fast"}
+            return {"ok": False, "message": "Catch-up needs a text subtitle track (SRT/ASS/VTT) from your media server; image-only subtitles cannot be read."}
+        if action in {"recap", "explain"}:
+            fallback = self._local_catch_up_answer(playback)
+            if fallback:
+                fallback = (
+                    "A full spoiler-safe recap needs the optional local AI lane, but this built-in fallback still works offline.\n\n"
+                    + fallback
+                )
+                return {"ok": True, "message": label, "answer": fallback, "answer_kind": "fast"}
+            boundary = self._spoiler_safe_offset_ms(playback, now)
+            return {
+                "ok": True,
+                "message": label,
+                "answer": (
+                    f"I can protect the spoiler boundary at {format_offset(boundary)}, but this title does not expose readable text subtitles, "
+                    "so offline recap/explain context is unavailable. Add a local Ollama endpoint in Settings for AI recaps, or enable text subtitles in your media server."
+                ),
+                "answer_kind": "fast",
+            }
 
         dedup_key = f"web-{action}:{playback.rating_key}:{offset // 30_000}:{int(now // 120)}"
         last_sent = self._recent_web_actions.get(dedup_key, 0)
@@ -589,6 +613,52 @@ class CompanionBroker:
         if forwarded:
             return {"ok": True, "message": f"{label} needs the detailed companion answer. The answer will arrive through your configured notification or automation service.", "answer_kind": "deep"}
         return {"ok": True, "message": f"{label} is saved and will send when the connection returns.", "answer_kind": "deep"}
+
+    def _handle_actor_library_lookup(self, payload: dict[str, Any]) -> dict[str, Any]:
+        playback = self.current_playback()
+        if playback is None:
+            return {"ok": False, "message": "Nothing is playing right now."}
+        details = self.current_media_details()
+        roles = details.get("roles") or details.get("show_roles") or []
+        requested_actor = str(payload.get("actor") or "").strip()[:120]
+        selected_role = None
+        if requested_actor:
+            requested_fold = requested_actor.casefold()
+            selected_role = next((role for role in roles if str(role.get("actor") or "").casefold() == requested_fold), None)
+            actor = requested_actor
+        else:
+            selected_role = next((role for role in roles if role.get("actor")), None)
+            actor = str((selected_role or {}).get("actor") or "")
+        if not actor:
+            return {"ok": False, "message": "Media-server metadata does not list cast for this title yet."}
+        now = time.time()
+        throttle_key = f"web-actor:{playback.rating_key}:{actor.casefold()}"
+        if now - self._recent_web_actions.get(throttle_key, 0) < 8:
+            return {"ok": False, "message": "Give that lookup a few seconds before trying again."}
+        self._recent_web_actions[throttle_key] = now
+        lookup = getattr(self.plex, "actor_library_items", None)
+        if not callable(lookup):
+            return {"ok": False, "message": "This media-server connection does not support library actor lookup."}
+        try:
+            items = lookup(actor, person_id=(selected_role or {}).get("person_id"), limit=8)
+        except Exception as exc:
+            self.log.warning("Library actor lookup failed: %s", exc)
+            return {"ok": False, "message": "The media server could not search your library just now. Try again in a moment."}
+        items = [item for item in items if str(item.get("rating_key") or "") != str(playback.rating_key)]
+        if not items:
+            return {
+                "ok": True,
+                "message": f"No other library titles found for {actor}.",
+                "answer": f"I could not find other Plex/Jellyfin library titles for {actor}. They may be missing from this server, or the media server may not have linked that cast member yet.",
+                "answer_kind": "fast",
+            }
+        lines = []
+        for item in items[:6]:
+            year = f" ({item['year']})" if item.get("year") else ""
+            kind = "show" if item.get("media_type") == "show" else "movie"
+            lines.append(f"• {item.get('title')}{year} — {kind} in your library")
+        answer = f"Other library titles with {actor}:\n" + "\n".join(lines)
+        return {"ok": True, "message": f"Library lookup for {actor}", "answer": answer, "answer_kind": "fast", "library_results": items}
 
     def handle_web_action(self, action: str, payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         payload = payload or {}
@@ -624,6 +694,8 @@ class CompanionBroker:
             if forwarded:
                 return {"ok": True, "message": "That needs the detailed companion answer. The answer will arrive through your configured notification or automation service.", "answer_kind": "deep"}
             return {"ok": True, "message": "Question saved and will send when the connection returns.", "answer_kind": "deep"}
+        if action == "actor_lookup":
+            return self._handle_actor_library_lookup(payload)
         if action != "bookmark":
             return {"ok": False, "message": "That companion action is not connected yet."}
         reaction = str(payload.get("reaction") or "").strip().lower() or None
@@ -690,9 +762,9 @@ class CompanionBroker:
             except OSError:
                 pass
         urls.append(f"http://127.0.0.1:{port}/?k={token}")
-        intro = "Open one of these URLs. The first network URL is usually best for a phone or tablet on the same network or Tailscale." if urls and not urls[0].startswith("http://127.0.0.1:") else "Open this URL on the computer running Spool."
+        intro = "Open one of these URLs. The first network URL is usually best for a phone or tablet on the same network or Tailscale." if urls and not urls[0].startswith("http://127.0.0.1:") else "Open this URL on the computer running Spoolie."
         lines = [
-            "Spool for Plex web display",
+            "Spoolie web display",
             "",
             intro,
         ]
@@ -706,7 +778,7 @@ class CompanionBroker:
         elif not lan_enabled and not public_host:
             lines.extend([
                 "",
-                "Phone note: this URL only works on the computer running Spool. To use a phone, reopen setup on this computer and enable home-network access first.",
+                "Phone note: this URL only works on the computer running Spoolie. To use a phone, reopen setup on this computer and enable home-network access first.",
             ])
         if self.setup_required() and self.web_service is not None:
             lines.extend([
@@ -822,7 +894,7 @@ class CompanionBroker:
         return answer
 
     def _fast_ai_mode(self, interaction: TelegramInteraction) -> Optional[str]:
-        if interaction.callback_data in {"recap", "explain_scene"}:
+        if interaction.callback_data in {"recap", "explain_scene", "catch_up"}:
             return str(interaction.callback_data)
         question = interaction.text.strip().lower()
         if not question:
@@ -1234,6 +1306,22 @@ class CompanionBroker:
         bounded = cues_through(cues, offset)
         return recent_dialogue_lines(bounded, offset)
 
+    def _local_catch_up_answer(self, playback: PlaybackState) -> Optional[str]:
+        details = self.current_media_details()
+        cues = self._load_subtitle_cues(playback, details)
+        if not cues:
+            return None
+        offset = self._spoiler_safe_offset_ms(playback, time.time())
+        bounded = cues_through(cues, offset)
+        lines = recent_dialogue_lines(bounded, offset, window_ms=240_000, max_lines=9, max_chars=900)
+        if not lines:
+            return None
+        body = "\n".join(f"• {line}" for line in lines)
+        return (
+            f"Catch-up for {playback.display_title}, strictly using only subtitles through {format_offset(offset)}. "
+            "Read top to bottom for the last few minutes:\n" + body
+        )
+
     def _build_fast_answer(self, intent: str, interaction: TelegramInteraction) -> Optional[str]:
         if intent == "no_spoilers":
             return no_spoilers_answer()
@@ -1261,7 +1349,10 @@ class CompanionBroker:
             return self._sensitive_content_answer(playback)
         if intent == "recent_dialogue":
             offset = self._spoiler_safe_offset_ms(playback, time.time())
-            return recent_dialogue_answer(playback, self._recent_dialogue_fast_lines(playback), offset)
+            answer = recent_dialogue_answer(playback, self._recent_dialogue_fast_lines(playback), offset)
+            if answer:
+                return answer
+            return "No readable text subtitles are available for this title, so I cannot quote recent dialogue. Image-only subtitles cannot be read locally."
         return None
 
     def _handle_local_command(self, interaction: TelegramInteraction) -> bool:
@@ -1292,7 +1383,7 @@ class CompanionBroker:
         if command == "/start":
             self.telegram.send_message(
                 interaction.chat_id,
-                "Spool for Plex is ready. Ask naturally, or tap a button while something is playing.",
+                "Spoolie is ready. Ask naturally, or tap a button while something is playing.",
                 reply_markup=companion_keyboard(),
             )
             return True
@@ -1367,19 +1458,29 @@ def default_app_dir() -> Path:
         return Path(override).expanduser()
     if os.name == "nt":
         root = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        return Path(root) / "SpoolForPlex"
-    if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / "SpoolForPlex"
-    root = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(root) / "spool-for-plex"
+        path = Path(root) / "Spoolie"
+        legacy = Path(root) / "SpoolForPlex"
+    elif sys.platform == "darwin":
+        path = Path.home() / "Library" / "Application Support" / "Spoolie"
+        legacy = Path.home() / "Library" / "Application Support" / "SpoolForPlex"
+    else:
+        root = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+        path = Path(root) / "spoolie"
+        legacy = Path(root) / "spool-for-plex"
+    try:
+        if legacy.exists() and not path.exists():
+            legacy.rename(path)
+    except OSError:
+        pass
+    return path
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Run the local Spool for Plex broker")
+    parser = argparse.ArgumentParser(description="Run the local Spoolie broker")
     parser.add_argument("--config", type=Path, default=default_app_dir() / "config.json")
     parser.add_argument("--state", type=Path, default=default_app_dir() / "state.json")
     parser.add_argument("--spool", type=Path, default=default_app_dir() / "outbox.jsonl")
-    parser.add_argument("--log", type=Path, default=default_app_dir() / "spool-for-plex.log")
+    parser.add_argument("--log", type=Path, default=default_app_dir() / "spoolie.log")
     parser.add_argument("--host", default=None, help="Override the web bind address; default is loopback")
     parser.add_argument("--port", type=int, default=None, help="Override the web port")
     parser.add_argument("--verbose", action="store_true")

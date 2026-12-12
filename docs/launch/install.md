@@ -1,4 +1,4 @@
-# Spool for Plex install guide
+# Spoolie install guide
 
 This guide is written for users with no programming background. The goal is to get the free open-source release running beside your existing Plex or Jellyfin server, then install the second screen on your phone.
 
@@ -14,9 +14,9 @@ Estimated time: 10–15 minutes.
 
 ## 1. Download and unzip
 
-Download `spool-for-plex-0.1.0.zip` from the GitHub release and unzip it. Open a terminal in the extracted `spool-for-plex` folder.
+Download `spoolie-0.1.0.zip` from the GitHub release and unzip it. Open a terminal in the extracted `spoolie` folder.
 
-## 2. Start Spool
+## 2. Start Spoolie
 
 ```bash
 docker compose up --build
@@ -60,11 +60,11 @@ Keep the token private. It can read and control parts of your Plex server.
 
 1. Choose **Jellyfin**.
 2. For Docker on the same computer, use `http://host.docker.internal:8096`.
-3. In Jellyfin, open **Dashboard → API Keys**, create a key named `Spool`, and paste it into setup.
+3. In Jellyfin, open **Dashboard → API Keys**, create a key named `Spoolie`, and paste it into setup.
 
 ## 4. Optional: local AI recaps
 
-Spool can answer many things locally without AI. Recaps and scene explanations need text subtitles plus an AI model.
+Spoolie can answer many things locally without AI. Full AI recaps and scene explanations work best with text subtitles plus an AI model; built-in offline fallbacks can still show bounded subtitle excerpts when readable subtitles exist.
 
 For the private local option, install Ollama and pull a small model:
 
@@ -102,12 +102,12 @@ The link contains a random access token. Treat it like a password and do not pos
 
 The safest default is loopback-only. For phone use on your trusted home network:
 
-1. Enable LAN access in Spool setup.
+1. Enable LAN access in Spoolie setup.
 2. Edit `docker-compose.yml` and change the port line from `127.0.0.1:8787:8787` to `8787:8787`.
 3. Restart with `docker compose up --build`.
 4. Reopen the private link using the computer’s LAN IP.
 
-For access away from home, use a private overlay network such as Tailscale. Do not port-forward Spool directly to the public internet.
+For access away from home, use a private overlay network such as Tailscale. Do not port-forward Spoolie directly to the public internet.
 
 ## 8. If something does not work
 
@@ -131,4 +131,4 @@ Before asking for help, first create a redacted log excerpt:
 docker compose logs --tail=100 spool 2>&1 | sed -E 's/(setup_nonce=)[^[:space:]&]+/\1REDACTED/g; s/([?&]k=)[^[:space:]&]+/\1REDACTED/g'
 ```
 
-Share that redacted excerpt and a screenshot of where setup stopped in a GitHub issue or support thread. Never send your Plex token, Jellyfin API key, AI key, private Spool access link, or an unredacted first-run setup link.
+Share that redacted excerpt and a screenshot of where setup stopped in a GitHub issue or support thread. Never send your Plex token, Jellyfin API key, AI key, private Spoolie access link, or an unredacted first-run setup link.

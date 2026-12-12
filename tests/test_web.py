@@ -160,7 +160,7 @@ class WebTests(unittest.TestCase):
 
             with urllib.request.urlopen(base + "/", timeout=3) as response:
                 self.assertEqual(response.status, 200)
-                self.assertIn(b"Spool for Plex", response.read())
+                self.assertIn(b"Spoolie", response.read())
 
             with urllib.request.urlopen(base + "/?k=test-token", timeout=3) as response:
                 self.assertEqual(response.status, 200)
@@ -391,8 +391,10 @@ class FirstRunSetupTests(unittest.TestCase):
             )
             with urllib.request.urlopen(request, timeout=3) as response:
                 complete = response.read().decode("utf-8")
-            self.assertIn("Spool for Plex", complete)
-            self.assertIn("/?k=test-token", response.geturl())
+            self.assertIn("Spoolie", complete)
+            self.assertIn("generated locally", complete)
+            self.assertIn("qr-panel", complete)
+            self.assertIn("/setup-complete?k=test-token", response.geturl())
             self.assertNotEqual(service.setup_nonce, nonce)
             self.assertEqual(
                 broker.setup_calls,
@@ -401,7 +403,7 @@ class FirstRunSetupTests(unittest.TestCase):
 
             with urllib.request.urlopen(base + "/setup", timeout=3) as response:
                 finished = response.read().decode("utf-8")
-            self.assertIn("Spool is ready", finished)
+            self.assertIn("Spoolie is ready", finished)
             self.assertNotIn("/?k=test-token", finished)
         finally:
             service.stop()

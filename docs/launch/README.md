@@ -1,14 +1,22 @@
 # Free open-source launch kit
 
-This folder is the hands-off launch package for releasing Spool for Plex as free open-source software while keeping the repository private until the owner explicitly approves go-live.
+This folder is the hands-off launch package for releasing Spoolie as free open-source software while keeping the repository private until the owner explicitly approves go-live.
 
 The launch shape is:
 
 - **Price:** free forever; no paid tier, license activation, account system, or feature paywall.
 - **License:** MIT, with no trademark rights granted.
 - **Distribution:** a GitHub release containing the verified source zip and SHA-256 sidecar.
-- **Optional support:** a tip jar only. GitHub Sponsors is the default prepared path at `https://github.com/sponsors/probablyricky`; Ko-fi can replace it if the owner prefers that account. Support must never be framed as required.
+- **Optional support:** a tip jar only. Ko-fi is the verified optional tip jar at `https://ko-fi.com/probablyricky`. Support must never be framed as required.
 - **Outreach:** small, honest posts to Plex and Jellyfin communities after checking current subreddit rules.
+
+## New in this Spoolie preview
+
+- Local-only QR phone setup — no external QR API sees the private link.
+- One-tap catch-up from local text subtitles with an offline fallback.
+- Library actor lookup using only the user’s own Plex/Jellyfin library.
+- Letterboxd-compatible CSV export for the watch journal/bookmarks, with spreadsheet formula-injection neutralization.
+- Faster 5-second default fast-AI timeout and clearer offline fallbacks when AI, Telegram, subtitles, or content-warning keys are not configured.
 
 ## Use order
 
@@ -28,6 +36,8 @@ The launch shape is:
 | `assets/gallery-setup.png` | guided setup screenshot for release notes or posts |
 | `assets/gallery-idle.png` | private idle-state screenshot |
 | `assets/gallery-active.png` | active second-screen screenshot |
+| `assets/feature-setup-qr.png` | local-only QR phone setup screenshot |
+| `assets/feature-companion.png` | tall feature layout showing catch-up, actor lookup, journal, and export controls |
 | `install.md` | beginner install instructions included in the zip |
 | `release-notes.md` | ready-to-review GitHub release notes |
 | `reddit-drafts.md` | ready-to-review r/PleX and r/jellyfin post drafts |
@@ -37,6 +47,6 @@ The launch shape is:
 
 Use soft, optional language only:
 
-> Spool is free and open source. If it saves your movie night and you want to support continued fixes, there is an optional tip link; it is never required.
+> Spoolie is free and open source. If it saves your movie night and you want to support continued fixes, there is an optional tip link; it is never required.
 
 Do not promise support response times, feature roadmaps, or ongoing maintenance merely because someone tips.

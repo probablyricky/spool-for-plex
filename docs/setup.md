@@ -1,6 +1,6 @@
 # User setup guide
 
-This guide assumes no programming experience. The goal is simple: get Spool running on the computer that already runs Plex or Jellyfin, then open it on a phone.
+This guide assumes no programming experience. The goal is simple: get Spoolie running on the computer that already runs Plex or Jellyfin, then open it on a phone.
 
 ## 1. Install Docker
 
@@ -16,17 +16,17 @@ docker --version
 docker compose version
 ```
 
-## 2. Download and start Spool
+## 2. Download and start Spoolie
 
-Download `spool-for-plex-0.1.0.zip` from the GitHub release, then:
+Download `spoolie-0.1.0.zip` from the GitHub release, then:
 
 ```bash
-unzip spool-for-plex-0.1.0.zip
-cd spool-for-plex
+unzip spoolie-0.1.0.zip
+cd spoolie
 docker compose up --build
 ```
 
-Leave this window running. In that window, copy the exact `First-run setup` link printed by Spool and open it on the same computer. It contains a one-time security nonce and looks like:
+Leave this window running. In that window, copy the exact `First-run setup` link printed by Spoolie and open it on the same computer. It contains a one-time security nonce and looks like:
 
 ```text
 http://127.0.0.1:8787/setup?setup_nonce=...
@@ -61,10 +61,10 @@ Keep the token private. It can read and control parts of your Plex server.
 
 1. Open the Jellyfin Dashboard.
 2. Go to **Dashboard → API Keys**.
-3. Create a new key named `Spool`.
+3. Create a new key named `Spoolie`.
 4. Paste that key into setup.
 
-For the normal Docker install with Jellyfin running directly on the same computer, use `http://host.docker.internal:8096`. The included compose file already maps that hostname to the host. If Spool is installed directly without Docker, use `http://127.0.0.1:8096` instead.
+For the normal Docker install with Jellyfin running directly on the same computer, use `http://host.docker.internal:8096`. The included compose file already maps that hostname to the host. If Spoolie is installed directly without Docker, use `http://127.0.0.1:8096` instead.
 
 ## 4. Optional: local AI for recaps and scene explanations
 
@@ -78,7 +78,7 @@ The private recommended path is Ollama because subtitle excerpts stay on your ma
 ollama pull llama3.2:3b
 ```
 
-4. In Spool setup, use:
+4. In Spoolie setup, use:
 
 ```text
 AI endpoint: http://host.docker.internal:11434/v1
@@ -86,7 +86,7 @@ AI model: llama3.2:3b
 AI API key: leave blank
 ```
 
-If Spool is installed directly without Docker, use `http://127.0.0.1:11434/v1` instead.
+If Spoolie is installed directly without Docker, use `http://127.0.0.1:11434/v1` instead.
 
 Hosted OpenAI-compatible providers also work, but they receive limited playback metadata and spoiler-bounded subtitle excerpts. Only choose that if the privacy tradeoff is acceptable.
 
@@ -112,11 +112,11 @@ The link contains a random local access token. Treat it like a password and do n
 
 ## 7. Change settings later
 
-Open `http://127.0.0.1:8787/setup` on the machine running Spool. After first-run setup, the page asks for the private access token. Saved secret fields can be left blank to keep their current values.
+Open `http://127.0.0.1:8787/setup` on the machine running Spoolie. After first-run setup, the page asks for the private access token. Saved secret fields can be left blank to keep their current values.
 
 ## 8. LAN access decision
 
 The safest default is loopback-only. Phone access usually needs LAN access or a private overlay network.
 
 - Same trusted home network: enable LAN access in setup and, for Docker, edit the compose port mapping intentionally from `127.0.0.1:8787:8787` to `8787:8787`.
-- Away from home: prefer Tailscale or another private network. Do not port-forward Spool directly to the internet.
+- Away from home: prefer Tailscale or another private network. Do not port-forward Spoolie directly to the internet.

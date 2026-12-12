@@ -1,4 +1,4 @@
-# Spool for Plex
+# Spoolie
 
 Spoiler-safe Plex and Jellyfin viewing companion: a local-first second-screen PWA with guided browser setup, optional local AI answers, and optional automation forwarding. Python 3.9+.
 
@@ -7,7 +7,7 @@ Spoiler-safe Plex and Jellyfin viewing companion: a local-first second-screen PW
 - `python3 -m pip install pytest` — install the test runner
 - `PYTHONPATH=src python3 -m pytest tests/` — verification: must pass before committing
 - `python3 -m ruff check src tests tools` — lint
-- `spool-for-plex` — run the local app
+- `spoolie` — run the local app (`spool-for-plex` remains a compatibility alias)
 - `docker compose up --build` — run the customer Docker setup
 
 ## Conventions

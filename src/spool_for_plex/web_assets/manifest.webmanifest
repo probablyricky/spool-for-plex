@@ -1,6 +1,6 @@
 {
-  "name": "Spool for Plex",
-  "short_name": "Spool",
+  "name": "Spoolie",
+  "short_name": "Spoolie",
   "description": "A local spoiler-safe second screen for Plex and Jellyfin playback.",
   "start_url": "/",
   "scope": "/",

@@ -631,30 +631,16 @@ This future line must not appear.
             restarted, _, _ = self.make_broker(tmp)
             self.assertEqual(restarted.current_bookmarks()[0]["time_label"], "1:00")
 
-    def test_web_companion_action_requires_pairing_then_forwards_interaction(self):
+    def test_web_companion_recap_has_offline_fallback_before_cloud(self):
         with tempfile.TemporaryDirectory() as tmp:
             broker, _, forwarder = self.make_broker(tmp)
             broker.plex.sessions[0].state = "paused"
             broker.poll_plex_once()
             unpaired = broker.handle_web_action("recap", {})
-            self.assertFalse(unpaired["ok"])
+            self.assertTrue(unpaired["ok"])
+            self.assertEqual(unpaired["answer_kind"], "fast")
+            self.assertIn("offline recap/explain context is unavailable", unpaired["answer"])
             self.assertEqual(forwarder.payloads, [])
-
-            broker.config["telegram_owner_user_id"] = 123
-            broker.config["telegram_owner_chat_id"] = 456
-            broker.access.config = broker.config
-            broker._recent_web_actions.clear()
-            result = broker.handle_web_action("recap", {})
-            self.assertTrue(result["ok"])
-            self.assertEqual(len(forwarder.payloads), 1)
-            payload = forwarder.payloads[0]
-            self.assertEqual(payload["kind"], "user_interaction")
-            self.assertEqual(payload["interaction"]["callback_data"], "recap")
-            self.assertEqual(payload["telegram_reply"]["chat_id"], 456)
-            self.assertEqual(payload["spoiler_boundary"]["position_label"], "1:00")
-            duplicate = broker.handle_web_action("recap", {})
-            self.assertFalse(duplicate["ok"])
-            self.assertEqual(len(forwarder.payloads), 1)
 
     def test_reaction_bookmark_can_update_a_marked_moment_and_persist(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -927,3 +913,61 @@ class FilePermissionTests(unittest.TestCase):
             self.assertEqual(len(handlers), 1)
             self.assertIsInstance(handlers[0], logging.StreamHandler)
             self.assertNotIsInstance(handlers[0], logging.FileHandler)
+
+class SpoolieFeatureTests(unittest.TestCase):
+    def make_broker(self, tmp, details=None, stream_data=None):
+        root = Path(tmp)
+        broker = CompanionBroker(
+            root / "config.json",
+            root / "state.json",
+            root / "outbox.jsonl",
+            plex_client=FakePlex([playback()], media_details={"1": details or {}}, stream_data=stream_data or {}),
+            telegram_client=FakeTelegram(),
+            forwarder=FakeForwarder(),
+        )
+        broker.config["film_fact_prefetch_enabled"] = False
+        return broker
+
+    def test_catch_up_uses_local_subtitles_without_ai(self):
+        details = {"subtitle_streams": [{"id": "99", "codec": "srt", "language": "English", "selected": True}]}
+        stream_data = {
+            "99": b"1\n00:00:45,000 --> 00:00:47,000\nThe harbor light changed.\n\n2\n00:00:50,000 --> 00:00:52,000\nThen the keeper arrived.\n"
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            broker = self.make_broker(tmp, details, stream_data)
+            broker.plex.sessions[0].state = "paused"
+            broker.poll_plex_once()
+            result = broker.handle_web_action("catch_up", {})
+            self.assertTrue(result["ok"])
+            self.assertIn("harbor light changed", result["answer"])
+            self.assertIn("strictly using only subtitles through", result["answer"])
+
+    def test_actor_lookup_uses_own_library_results(self):
+        details = {"roles": [{"actor": "Example Actor", "character": "Lead", "person_id": "p1"}]}
+
+        class ActorPlex(FakePlex):
+            def actor_library_items(self, actor, person_id=None, limit=8):
+                self.actor_lookup = (actor, person_id)
+                return [
+                    {"rating_key": "2", "title": "Other Movie", "year": 2020, "media_type": "movie"},
+                    {"rating_key": "1", "title": "Example", "year": 2024, "media_type": "movie"},
+                ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            broker = CompanionBroker(
+                root / "config.json",
+                root / "state.json",
+                root / "outbox.jsonl",
+                plex_client=ActorPlex([playback()], media_details={"1": details}),
+                telegram_client=FakeTelegram(),
+                forwarder=FakeForwarder(),
+            )
+            broker.config["film_fact_prefetch_enabled"] = False
+            broker.plex.sessions[0].state = "paused"
+            broker.poll_plex_once()
+            result = broker.handle_web_action("actor_lookup", {"actor": "Example Actor"})
+            self.assertTrue(result["ok"])
+            self.assertEqual(broker.plex.actor_lookup, ("Example Actor", "p1"))
+            self.assertIn("Other Movie (2020)", result["answer"])
+            self.assertNotIn("Example (2024)", result["answer"])

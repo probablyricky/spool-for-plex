@@ -8,7 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0"
-OUT = ROOT / "dist" / f"spool-for-plex-{VERSION}.zip"
+OUT = ROOT / "dist" / f"spoolie-{VERSION}.zip"
 CHECKSUM_OUT = OUT.with_suffix(OUT.suffix + ".sha256")
 INCLUDE_DIRS = {"src", "docs", "examples", "tools"}
 INCLUDE_FILES = {
@@ -26,13 +26,13 @@ INCLUDE_FILES = {
     "ruff.toml",
 }
 REQUIRED_ARCHIVE_FILES = {
-    "spool-for-plex/README.md",
-    "spool-for-plex/Dockerfile",
-    "spool-for-plex/docker-compose.yml",
-    "spool-for-plex/config.example.json",
-    "spool-for-plex/docs/setup.md",
-    "spool-for-plex/docs/launch/install.md",
-    "spool-for-plex/tools/prelaunch_smoke.py",
+    "spoolie/README.md",
+    "spoolie/Dockerfile",
+    "spoolie/docker-compose.yml",
+    "spoolie/config.example.json",
+    "spoolie/docs/setup.md",
+    "spoolie/docs/launch/install.md",
+    "spoolie/tools/prelaunch_smoke.py",
 }
 FORBIDDEN_ARCHIVE_PARTS = {".git", ".env", ".env.local", "__pycache__", ".pytest_cache", ".ruff_cache"}
 SKIP_NAMES = {"__pycache__", ".pytest_cache", ".ruff_cache"}
@@ -89,7 +89,7 @@ def main() -> int:
         for path in sorted(ROOT.rglob("*")):
             if not path.is_file() or not included(path):
                 continue
-            archive.write(path, Path("spool-for-plex") / path.relative_to(ROOT))
+            archive.write(path, Path("spoolie") / path.relative_to(ROOT))
 
     errors = verify_archive(OUT)
     if errors:

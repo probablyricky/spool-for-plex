@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture launch assets from the real embedded Spool web UI with fictional data.
+"""Capture launch assets from the real embedded Spoolie web UI with fictional data.
 
 The demo broker is local-only and uses synthetic media metadata. It never touches a
 real Plex/Jellyfin server, user library, token, or personal watch history.
@@ -85,7 +85,7 @@ class DemoBroker:
         self.scenario = scenario
         now = time.time()
         self.playback = None
-        if scenario == "active":
+        if scenario in {"active", "active_tall"}:
             self.playback = PlaybackState(
                 media_type="movie",
                 title="Midnight Harbor",
@@ -189,12 +189,12 @@ def compose_cover(image_paths: list[Path], output: Path) -> None:
     title_font = ImageFont.load_default(size=34)
     subtitle_font = ImageFont.load_default(size=20)
     label_font = ImageFont.load_default(size=14)
-    draw.text((48, 44), "Spool for Plex", fill="black", font=title_font)
+    draw.text((48, 44), "Spoolie", fill="black", font=title_font)
     draw.text((48, 88), "A private, spoiler-safe second screen for movie night", fill="#444444", font=subtitle_font)
 
     shot_width = 220
     x_positions = (110, 490, 870)
-    labels = ("Guided setup", "Private idle state", "Live second screen")
+    labels = ("Local QR setup", "Private idle state", "Live second screen")
     for index, (x, label) in enumerate(zip(x_positions, labels)):
         shot = Image.open(image_paths[index]).convert("RGB")
         shot_height = int(shot.height * (shot_width / shot.width))
@@ -210,11 +210,13 @@ def compose_cover(image_paths: list[Path], output: Path) -> None:
 def capture_assets(output_dir: Path = ASSET_DIR) -> list[Path]:
     written: list[Path] = []
     scenarios = {
-        "setup": ("gallery-setup.png", "/setup"),
-        "idle": ("gallery-idle.png", "/?k=" + ACCESS_VALUE),
-        "active": ("gallery-active.png", "/?k=" + ACCESS_VALUE),
+        "setup": ("gallery-setup.png", "/setup", 844),
+        "idle": ("gallery-idle.png", "/?k=" + ACCESS_VALUE, 844),
+        "active": ("gallery-active.png", "/?k=" + ACCESS_VALUE, 844),
+        "setup_complete": ("feature-setup-qr.png", "/setup-complete?k=" + ACCESS_VALUE, 844),
+        "active_tall": ("feature-companion.png", "/?k=" + ACCESS_VALUE, 1450),
     }
-    for scenario, (filename, route) in scenarios.items():
+    for scenario, (filename, route, height) in scenarios.items():
         broker = DemoBroker(scenario)
         service = CompanionWebService(broker, "127.0.0.1", 0, ACCESS_VALUE)
         service.start()
@@ -223,18 +225,18 @@ def capture_assets(output_dir: Path = ASSET_DIR) -> list[Path]:
                 route = f"/setup?setup_nonce={service.setup_nonce}"
             url = f"http://127.0.0.1:{service.port}{route}"
             output = output_dir / filename
-            capture(url, output, 390, 844)
+            capture(url, output, 390, height)
             written.append(output)
         finally:
             service.stop()
     cover = output_dir / "launch-cover.png"
-    compose_cover([output_dir / "gallery-setup.png", output_dir / "gallery-idle.png", output_dir / "gallery-active.png"], cover)
+    compose_cover([output_dir / "feature-setup-qr.png", output_dir / "gallery-idle.png", output_dir / "gallery-active.png"], cover)
     written.append(cover)
     return written
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Capture fictional-data launch assets from the real Spool UI.")
+    parser = argparse.ArgumentParser(description="Capture fictional-data launch assets from the real Spoolie UI.")
     parser.add_argument("--output-dir", default=str(ASSET_DIR), help="asset output directory")
     args = parser.parse_args()
     try:

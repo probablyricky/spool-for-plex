@@ -1,6 +1,6 @@
 # Free open-source go-live checklist
 
-Use this checklist immediately before making Spool public. Do not publish a release, post announcements, expose services, or make the repository public until every blocker is checked and the owner explicitly approves go-live.
+Use this checklist immediately before making Spoolie public. Do not publish a release, post announcements, expose services, or make the repository public until every blocker is checked and the owner explicitly approves go-live.
 
 ## 1. Verify the exact candidate build
 
@@ -25,17 +25,17 @@ The smoke check should run while a real movie or episode is playing. If nothing 
 Expected release outputs:
 
 ```text
-dist/spool-for-plex-0.1.0.zip
-dist/spool-for-plex-0.1.0.zip.sha256
+dist/spoolie-0.1.0.zip
+dist/spoolie-0.1.0.zip.sha256
 ```
 
 Before upload, independently confirm the checksum:
 
 ```bash
-cd dist && sha256sum -c spool-for-plex-0.1.0.zip.sha256
+cd dist && sha256sum -c spoolie-0.1.0.zip.sha256
 ```
 
-On macOS without `sha256sum`, use `shasum -a 256 dist/spool-for-plex-0.1.0.zip` from the repository root and compare the value with the `.sha256` file.
+On macOS without `sha256sum`, use `shasum -a 256 dist/spoolie-0.1.0.zip` from the repository root and compare the value with the `.sha256` file.
 
 ## 2. Run launch and security gates
 
@@ -50,7 +50,7 @@ A failing critical/high launch or security finding is a blocker. The public repo
 
 ## 3. Review user-facing files
 
-- [ ] `dist/spool-for-plex-0.1.0.zip` was rebuilt after the final code change
+- [ ] `dist/spoolie-0.1.0.zip` was rebuilt after the final code change
 - [ ] zip verification passed during `tools/build_release.py`
 - [ ] SHA-256 output was recorded and re-checked
 - [ ] `docs/launch/install.md` matches the zip contents
@@ -65,7 +65,7 @@ A failing critical/high launch or security finding is a blocker. The public repo
 - [ ] README says the project is free and open source
 - [ ] README quick start matches the actual release zip
 - [ ] `.github/FUNDING.yml` contains only accounts the owner controls
-- [ ] the GitHub Sponsors page or Ko-fi page was explicitly enabled by the owner, or the optional support line is removed before posting
+- [ ] the Ko-fi page was explicitly enabled by the owner, or the optional support line is removed before posting
 - [ ] repository description, topics, and social preview are ready for public viewing
 
 ## 5. GitHub release preparation
@@ -73,10 +73,10 @@ A failing critical/high launch or security finding is a blocker. The public repo
 Do not publish the release yet.
 
 - [ ] release tag is `v0.1.0`
-- [ ] release title is `Spool for Plex 0.1.0`
+- [ ] release title is `Spoolie 0.1.0`
 - [ ] release notes are adapted from `docs/launch/release-notes.md`
-- [ ] `spool-for-plex-0.1.0.zip` is attached
-- [ ] `spool-for-plex-0.1.0.zip.sha256` is attached
+- [ ] `spoolie-0.1.0.zip` is attached
+- [ ] `spoolie-0.1.0.zip.sha256` is attached
 - [ ] the exact checksum in the PR evidence matches the uploaded zip
 - [ ] the release remains draft/private until the repository visibility decision is approved
 
@@ -84,7 +84,7 @@ Do not publish the release yet.
 
 Do this only after approval to test the exact candidate, while the repository is still private:
 
-- [ ] unzip `dist/spool-for-plex-0.1.0.zip` to a clean folder
+- [ ] unzip `dist/spoolie-0.1.0.zip` to a clean folder
 - [ ] run `docker compose up --build`
 - [ ] finish setup against the live media server
 - [ ] open the phone second screen and confirm live playback appears
@@ -117,7 +117,7 @@ The assistant may prepare the PR, docs, screenshots, smoke check, release zip, c
 
 - making the repository public
 - publishing a GitHub release
-- enabling GitHub Sponsors or creating a Ko-fi account
+- enabling the Ko-fi page
 - posting launch announcements
 - merging the launch PR
-- exposing Spool beyond localhost/trusted LAN
+- exposing Spoolie beyond localhost/trusted LAN

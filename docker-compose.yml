@@ -1,19 +1,19 @@
 services:
   spool:
     build: .
-    image: spool-for-plex:latest
-    container_name: spool-for-plex
+    image: spoolie:latest
+    container_name: spoolie
     restart: unless-stopped
     ports:
       # Loopback-only by default. Change the left side to "8787:8787" only
       # when you intentionally want phone access on your trusted home LAN.
       - "127.0.0.1:8787:8787"
     volumes:
-      - spool-data:/data
+      - spoolie-data:/data
     environment:
       SPOOL_DATA_DIR: /data
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
 volumes:
-  spool-data:
+  spoolie-data:

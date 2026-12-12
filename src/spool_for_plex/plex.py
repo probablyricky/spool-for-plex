@@ -122,6 +122,40 @@ class PlexClient:
         path = "/library/streams/" + urllib.parse.quote(str(stream_id), safe="")
         return self._open(path)
 
+    def actor_library_items(self, actor: str, person_id: Optional[str] = None, limit: int = 8) -> list[dict[str, Any]]:
+        """Return matching movies and shows already in this Plex library."""
+        if not person_id:
+            return []
+        safe_person = urllib.parse.quote(str(person_id), safe="")
+        items: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for media_type in ("1", "2"):
+            path = f"/library/all?type={media_type}&actor={safe_person}"
+            try:
+                root = ET.fromstring(self._get(path))
+            except ET.ParseError:
+                continue
+            for node in list(root):
+                if node.tag not in {"Video", "Directory"}:
+                    continue
+                rating_key = str(node.attrib.get("ratingKey") or node.attrib.get("key") or "")
+                title = str(node.attrib.get("title") or "").strip()
+                if not rating_key or not title or rating_key in seen:
+                    continue
+                seen.add(rating_key)
+                items.append(
+                    {
+                        "rating_key": rating_key,
+                        "title": title,
+                        "year": parse_int(node.attrib.get("year"), 0) or None,
+                        "media_type": "show" if node.attrib.get("type") == "show" else "movie",
+                        "thumb": node.attrib.get("thumb") or node.attrib.get("art") or None,
+                    }
+                )
+                if len(items) >= limit:
+                    return items
+        return items
+
     def get_external_guids(self, rating_key: str) -> dict[str, str]:
         details = self.get_media_details(rating_key)
         guids = details.get("external_guids", {})
@@ -157,6 +191,7 @@ def parse_metadata_xml(xml_bytes: bytes) -> dict[str, Any]:
                 "actor": actor,
                 "character": node.attrib.get("role") or None,
                 "thumb": node.attrib.get("thumb") or None,
+                "person_id": node.attrib.get("id") or (urllib.parse.parse_qs(node.attrib.get("filter", "")).get("actor", [None])[0]),
             }
         )
 

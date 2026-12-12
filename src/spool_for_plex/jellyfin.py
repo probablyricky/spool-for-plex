@@ -37,6 +37,7 @@ class JellyfinClient:
             f"{self.base_url}{path}",
             headers={
                 "Accept": "application/json,image/*,*/*",
+                "Authorization": 'MediaBrowser Token="' + "".join(ch for ch in self.token if ch.isalnum() or ch in "-_") + '"',
                 "X-Emby-Token": self.token,
             },
         )
@@ -83,6 +84,52 @@ class JellyfinClient:
         details = self.get_media_details(item_id)
         guids = details.get("external_guids", {})
         return dict(guids) if isinstance(guids, dict) else {}
+
+    def actor_library_items(self, actor: str, person_id: Optional[str] = None, limit: int = 8) -> list[dict[str, Any]]:
+        """Return matching movies and series already in this Jellyfin library."""
+        actor_name = str(actor or "").strip()[:120]
+        if not actor_name and not person_id:
+            return []
+        if not person_id:
+            query = urllib.parse.urlencode({"searchTerm": actor_name, "Limit": 8})
+            payload = self._get_json("/Persons?" + query)
+            people = payload.get("Items") if isinstance(payload, dict) else payload
+            if not isinstance(people, list):
+                return []
+            exact = next(
+                (person for person in people if isinstance(person, dict) and str(person.get("Name") or "").casefold() == actor_name.casefold()),
+                people[0] if people and isinstance(people[0], dict) else None,
+            )
+            person_id = str((exact or {}).get("Id") or "")
+        if not person_id:
+            return []
+        query = urllib.parse.urlencode(
+            {
+                "Recursive": "true",
+                "IncludeItemTypes": "Movie,Series",
+                "PersonIds": person_id,
+                "Limit": int(limit),
+                "Fields": "People",
+            }
+        )
+        payload = self._get_json("/Items?" + query)
+        rows = payload.get("Items") if isinstance(payload, dict) else []
+        if not isinstance(rows, list):
+            return []
+        items = []
+        for row in rows[:limit]:
+            if not isinstance(row, dict) or not row.get("Id") or not row.get("Name"):
+                continue
+            items.append(
+                {
+                    "rating_key": str(row.get("Id")),
+                    "title": str(row.get("Name")),
+                    "year": parse_int(row.get("ProductionYear"), 0) or None,
+                    "media_type": "show" if row.get("Type") == "Series" else "movie",
+                    "thumb": image_path(str(row.get("Id")), "Primary"),
+                }
+            )
+        return items
 
     def get_stream(self, stream_id: str) -> tuple[bytes, str]:
         """Download a text subtitle stream as SRT.
@@ -176,6 +223,7 @@ def parse_item_details(item: dict[str, Any]) -> dict[str, Any]:
             {
                 "actor": person.get("Name"),
                 "character": person.get("Role") or None,
+                "person_id": person.get("Id") or None,
                 "thumb": image_path(person.get("Id"), "Primary"),
             }
         )

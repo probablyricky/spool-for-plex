@@ -48,7 +48,7 @@ class WebhookForwarder:
     def post(self, payload: dict[str, Any]) -> None:
         envelope = dict(payload)
         envelope.setdefault("sent_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-        envelope.setdefault("source", "spool-for-plex-broker")
+        envelope.setdefault("source", "spoolie-broker")
         envelope.setdefault("schema_version", 1)
         body = json.dumps(envelope).encode("utf-8")
         request = urllib.request.Request(

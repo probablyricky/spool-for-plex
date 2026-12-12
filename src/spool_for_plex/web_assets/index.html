@@ -7,12 +7,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Spool">
+  <meta name="apple-mobile-web-app-title" content="Spoolie">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <link rel="stylesheet" href="/app.css">
-  <title>Spool for Plex</title>
+  <title>Spoolie</title>
 </head>
 <body data-playback-state="idle">
   <div class="page-glow" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark"></span>
-        <span>Spool</span>
+        <span>Spoolie</span>
       </div>
       <div id="connection" class="connection"><span></span>Connecting</div>
     </header>
@@ -29,7 +29,7 @@
     <section id="idle" class="idle hidden">
       <p class="eyebrow">Standing by</p>
       <h1>Nothing playing</h1>
-      <p>Start something in Plex or Jellyfin. Spool will use the backdrop while you watch and switch to the poster when you pause.</p>
+      <p>Start something in Plex or Jellyfin. Spoolie will use the backdrop while you watch and switch to the poster when you pause.</p>
       <div id="recent-section" class="recent-block hidden">
         <div class="block-heading">
           <h2>Recently on your server</h2>
@@ -72,53 +72,63 @@
           <span class="swipe-hint">swipe</span>
         </div>
         <div class="action-rail" aria-label="Companion actions">
-          <button class="action-card" type="button" data-action="recap">
+          <button class="action-card" type="button" data-action="catch_up">
             <span>01</span>
+            <strong>Catch up</strong>
+            <small>last minutes</small>
+          </button>
+          <button class="action-card" type="button" data-action="recap">
+            <span>02</span>
             <strong>Recap</strong>
             <small>so far</small>
           </button>
           <button class="action-card" type="button" data-action="explain">
-            <span>02</span>
+            <span>03</span>
             <strong>Explain</strong>
             <small>this scene</small>
           </button>
           <button class="action-card" type="button" data-action="who">
-            <span>03</span>
+            <span>04</span>
             <strong>Who is</strong>
             <small>that?</small>
           </button>
           <button class="action-card" type="button" data-action="dialogue">
-            <span>04</span>
+            <span>05</span>
             <strong>What did</strong>
             <small>they say?</small>
           </button>
+          <button class="action-card" type="button" data-action="actor_lookup">
+            <span>06</span>
+            <strong>Seen actor</strong>
+            <small>in library</small>
+          </button>
           <button class="action-card" type="button" data-action="director">
-            <span>05</span>
+            <span>07</span>
             <strong>Director</strong>
             <small>instant</small>
           </button>
           <button class="action-card" type="button" data-action="year">
-            <span>06</span>
+            <span>08</span>
             <strong>Year</strong>
             <small>instant</small>
           </button>
           <button class="action-card" type="button" data-action="filming">
-            <span>07</span>
+            <span>09</span>
             <strong>Filming</strong>
             <small>locations</small>
           </button>
           <button class="action-card" type="button" data-action="time_left">
-            <span>08</span>
+            <span>10</span>
             <strong>Time</strong>
             <small>left</small>
           </button>
           <button class="action-card" type="button" data-action="bookmark">
-            <span>09</span>
+            <span>11</span>
             <strong>Mark</strong>
             <small>this moment</small>
           </button>
           <button class="action-card" type="button" data-action="sensitive">
-            <span>10</span>
+            <span>12</span>
             <strong>Check</strong>
             <small>sensitive content</small>
           </button>
@@ -186,6 +196,7 @@
     <footer class="footer">
       <span>Local second screen</span>
       <span>No spoilers</span>
+      <a id="export-link" href="/api/export/letterboxd.csv" download>Export Letterboxd CSV</a>
     </footer>
   </main>
 

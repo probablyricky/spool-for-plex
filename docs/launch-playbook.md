@@ -1,17 +1,25 @@
 # Free open-source launch playbook
 
-This is the beginner path to releasing Spool as a useful free project quickly without pretending it is a giant company. It replaces the earlier paid-beta plan.
+This is the beginner path to releasing Spoolie as a useful free project quickly without pretending it is a giant company. It replaces the earlier paid-beta plan.
 
 The product is now:
 
 - **free forever** — no paid tier, checkout, license activation, account system, or feature paywall
 - **open source** — MIT license
 - **local-first** — users run it beside their own Plex or Jellyfin server
-- **optionally supported** — a GitHub Sponsors or Ko-fi tip jar may exist, but tips are never required
+- **optionally supported** — an optional Ko-fi tip jar exists, but tips are never required
+
+## New in this Spoolie preview
+
+- Local-only QR phone setup — no external QR API sees the private link.
+- One-tap catch-up from local text subtitles with an offline fallback.
+- Library actor lookup using only the user’s own Plex/Jellyfin library.
+- Letterboxd-compatible CSV export for the watch journal/bookmarks, with spreadsheet formula-injection neutralization.
+- Faster 5-second default fast-AI timeout and clearer offline fallbacks when AI, Telegram, subtitles, or content-warning keys are not configured.
 
 ## Why free fits this launch
 
-A paid consumer beta creates expectations around checkout reliability, refunds, taxes, support response time, and commercial polish. Spool is useful now, but it is still early and setup-heavy. Releasing it free lowers the promise to something honest: here is a useful local tool, please try it and report friction.
+A paid consumer beta creates expectations around checkout reliability, refunds, taxes, support response time, and commercial polish. Spoolie is useful now, but it is still early and setup-heavy. Releasing it free lowers the promise to something honest: here is a useful local tool, please try it and report friction.
 
 Free does not mean careless. The privacy defaults, release checksum, install guide, smoke check, and go-live checklist still matter because public users will trust the project with powerful media-server tokens.
 
@@ -32,13 +40,13 @@ An App Store launch is not the fast path. It would require Apple developer enrol
 
 Use at most one primary support link at launch so the project does not feel monetized.
 
-Recommended default: GitHub Sponsors at `https://github.com/sponsors/probablyricky`.
+Recommended default: Ko-fi at `https://ko-fi.com/probablyricky`.
 
-Before using it publicly, the owner must explicitly enable or verify that page. Ko-fi can replace it if the owner prefers Ko-fi; use only a Ko-fi username the owner controls. Never invent or guess a donation username.
+The owner verified `https://ko-fi.com/probablyricky`. Keep tips optional and never frame them as required.
 
 Prepared language:
 
-> Spool is free and open source. If it saves your movie night and you want to support fixes, there is an optional tip link. It is never required, and nothing is paywalled.
+> Spoolie is free and open source. If it saves your movie night and you want to support fixes, there is an optional tip link. It is never required, and nothing is paywalled.
 
 Do not promise roadmap items, response times, feature priorities, or ongoing maintenance in exchange for tips.
 
@@ -59,7 +67,7 @@ Do not pay for ads or a domain before the first wave of real setup feedback.
 
    ```bash
    python3 tools/build_release.py
-   cd dist && sha256sum -c spool-for-plex-0.1.0.zip.sha256
+   cd dist && sha256sum -c spoolie-0.1.0.zip.sha256
    ```
 
 2. Run the live Plex or Jellyfin smoke check with the real server while media is playing.
@@ -68,8 +76,8 @@ Do not pay for ads or a domain before the first wave of real setup feedback.
 5. Create the `v0.1.0` GitHub release using `docs/launch/release-notes.md`.
 6. Upload both release assets:
 
-   - `dist/spool-for-plex-0.1.0.zip`
-   - `dist/spool-for-plex-0.1.0.zip.sha256`
+   - `dist/spoolie-0.1.0.zip`
+   - `dist/spoolie-0.1.0.zip.sha256`
 
 7. Post the appropriate draft from `docs/launch/reddit-drafts.md` only after checking the subreddit’s current rules.
 
@@ -91,7 +99,7 @@ For a free project, measure activation rather than sales:
 2. GitHub stars/watchers as weak interest signals
 3. setup issues opened
 4. time from first issue report to useful maintainer response
-5. activation: user sees live playback in Spool
+5. activation: user sees live playback in Spoolie
 6. repeated use: user reports using it on two separate movie nights
 7. optional tips as a weak appreciation signal, never a target that changes user-facing behavior
 
