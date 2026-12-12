@@ -180,6 +180,16 @@ class PrelaunchSmokeTests(unittest.TestCase):
                 smoke.resolve_settings(args)
         self.assertIn("no media-server token", str(caught.exception))
 
+    def test_explicit_default_plex_target_may_use_local_admin_discovery(self):
+        import argparse
+
+        args = argparse.Namespace(server_type="plex", server_url="http://127.0.0.1:32400", config=None)
+        with unittest.mock.patch.dict("os.environ", {}, clear=True), unittest.mock.patch("spool_for_plex.media.discover_plex_token", return_value="local-admin-token"):
+            server_type, server_url, token, _warnings = smoke.resolve_settings(args)
+        self.assertEqual(server_type, "plex")
+        self.assertEqual(server_url, "http://127.0.0.1:32400")
+        self.assertEqual(token, "local-admin-token")
+
     def test_valid_cli_target_ignores_invalid_unused_saved_settings(self):
         import argparse
 

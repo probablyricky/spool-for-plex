@@ -61,6 +61,10 @@ def config_permission_warning(path: Path) -> Optional[str]:
     return None
 
 
+def default_server_url(server_type: str) -> str:
+    return "http://127.0.0.1:8096" if normalize_server_type(server_type) == "jellyfin" else "http://127.0.0.1:32400"
+
+
 def explicit_media_token_from_environment(server_type: str) -> Optional[str]:
     generic = os.environ.get("SPOOL_MEDIA_TOKEN")
     if generic and generic.strip():
@@ -89,20 +93,20 @@ def resolve_settings(args: argparse.Namespace) -> tuple[str, str, str, list[str]
         server_type = normalize_server_type(config.get("media_server_type") or "plex")
     server_url = args.server_url or config.get("media_server_url") or config.get("plex_base_url")
     if not server_url:
-        server_url = "http://127.0.0.1:8096" if server_type == "jellyfin" else "http://127.0.0.1:32400"
+        server_url = default_server_url(server_type)
     server_url = validate_server_url(server_url)
 
     try:
         config_type = normalize_server_type(config.get("media_server_type") or "plex")
         config_url = config.get("media_server_url") or config.get("plex_base_url")
         if not config_url:
-            config_url = "http://127.0.0.1:8096" if config_type == "jellyfin" else "http://127.0.0.1:32400"
+            config_url = default_server_url(config_type)
         same_config_target = bool(config) and server_type == config_type and server_url == validate_server_url(config_url)
     except (SmokeConfigurationError, MediaConfigurationError):
         same_config_target = False
 
-    target_overridden = bool(args.server_type or args.server_url)
-    allow_local_discovery = same_config_target or (not config and not target_overridden)
+    target_is_default = server_url == default_server_url(server_type)
+    allow_local_discovery = same_config_target or target_is_default
     config_token = config.get("media_server_token") if same_config_target else None
     if allow_local_discovery:
         token = config_token or media_token_from_environment(server_type)
