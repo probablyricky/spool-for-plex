@@ -1,0 +1,150 @@
+import io
+import json
+import tempfile
+import unittest
+import unittest.mock
+import threading
+from contextlib import redirect_stdout
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import tools.prelaunch_smoke as smoke
+from spool_for_plex.models import PlaybackState
+
+
+def playback_state():
+    return PlaybackState(
+        media_type="movie",
+        title="Example Movie",
+        rating_key="item-1",
+        guid="guid",
+        state="playing",
+        view_offset_ms=600_000,
+        duration_ms=3_600_000,
+        observed_at=100.0,
+        year=2024,
+        player_title="Living Room TV",
+        art="/library/metadata/item-1/art/1",
+        thumb="/library/metadata/item-1/thumb/1",
+        external_guids={"imdb": "imdb://tt1234567"},
+    )
+
+
+class HealthyClient:
+    def get_sessions(self):
+        return [playback_state()]
+
+    def get_media_details(self, rating_key):
+        return {
+            "art": "/library/metadata/item-1/art/1",
+            "external_guids": {"imdb": "imdb://tt1234567"},
+            "subtitle_streams": [{"codec": "srt"}],
+        }
+
+    def get_art(self, path):
+        return b"image", "image/jpeg"
+
+
+class PlexSmokeHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
+    def _send(self, body, content_type="application/xml"):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.headers.get("X-Plex-Token") != "integration-token":
+            self.send_response(401)
+            self.end_headers()
+            return
+        if self.path == "/status/sessions":
+            self._send(b"""<MediaContainer><Video ratingKey='item-1' type='movie' title='Integration Movie' year='2024' viewOffset='600000' duration='3600000' art='/library/metadata/item-1/art/1' thumb='/library/metadata/item-1/thumb/1'><Player state='playing' title='Living Room TV'/></Video></MediaContainer>""")
+        elif self.path == "/library/metadata/item-1":
+            self._send(b"""<MediaContainer><Video ratingKey='item-1' art='/library/metadata/item-1/art/1' thumb='/library/metadata/item-1/thumb/1'><Guid id='imdb://tt1234567'/><Media><Part><Stream id='9' streamType='3' codec='srt'/></Part></Media></Video></MediaContainer>""")
+        elif self.path == "/library/metadata/item-1/art/1":
+            self._send(b"fake-jpeg", "image/jpeg")
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+
+class PrelaunchSmokeTests(unittest.TestCase):
+    def test_live_playback_smoke_passes(self):
+        result = smoke.run_smoke(HealthyClient(), "plex")
+        self.assertTrue(result["ok"])
+        statuses = {row["name"]: row["status"] for row in result["checks"]}
+        self.assertEqual(statuses["connect and authenticate"], "pass")
+        self.assertEqual(statuses["active playback"], "pass")
+        self.assertEqual(statuses["metadata lookup"], "pass")
+        self.assertEqual(statuses["artwork fetch"], "pass")
+        self.assertEqual(result["playback"]["title"], "Example Movie (2024)")
+
+    def test_idle_server_fails_unless_allowed(self):
+        class IdleClient(HealthyClient):
+            def get_sessions(self):
+                return []
+
+        result = smoke.run_smoke(IdleClient(), "jellyfin")
+        self.assertFalse(result["ok"])
+        allowed = smoke.run_smoke(IdleClient(), "jellyfin", allow_idle=True)
+        self.assertTrue(allowed["ok"])
+        self.assertEqual(
+            [row for row in allowed["checks"] if row["name"] == "active playback"][0]["status"],
+            "warn",
+        )
+
+    def test_connection_error_is_redacted_to_safe_single_line(self):
+        class FailingClient:
+            def get_sessions(self):
+                raise RuntimeError("token\nsecret-like-detail")
+
+        result = smoke.run_smoke(FailingClient(), "plex")
+        self.assertFalse(result["ok"])
+        detail = result["checks"][0]["detail"]
+        self.assertNotIn("\n", detail)
+        self.assertIn("media server request failed", detail)
+
+
+    def test_cli_passes_against_live_plex_compatible_http_server(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), PlexSmokeHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        stdout = io.StringIO()
+        try:
+            with redirect_stdout(stdout), unittest.mock.patch.dict("os.environ", {"SPOOL_MEDIA_TOKEN": "integration-token"}):
+                code = smoke.main(["--server-type", "plex", "--server-url", f"http://127.0.0.1:{server.server_port}", "--json"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+        self.assertEqual(code, 0, stdout.getvalue())
+        payload = json.loads(stdout.getvalue())
+        self.assertTrue(payload["ok"])
+        self.assertNotIn("integration-token", stdout.getvalue())
+
+    def test_config_loader_rejects_invalid_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "config.json"
+            path.write_text("not json", encoding="utf-8")
+            with self.assertRaises(smoke.SmokeConfigurationError):
+                smoke.load_config(path)
+
+    def test_json_failure_output_contains_no_secret_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "config.json"
+            config.write_text('{"media_server_type": "plex"}', encoding="utf-8")
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                code = smoke.main(["--config", str(config), "--json"])
+            self.assertEqual(code, 1)
+            payload = json.loads(stdout.getvalue())
+            self.assertFalse(payload["ok"])
+            self.assertIn("no media-server token", payload["checks"][0]["detail"])
+
+
+if __name__ == "__main__":
+    unittest.main()

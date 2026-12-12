@@ -15,4 +15,4 @@ RUN pip install --no-cache-dir . \
 USER spool
 ENV SPOOL_IN_DOCKER=1
 EXPOSE 8787
-CMD ["spool-for-plex", "--host", "0.0.0.0", "--port", "8787"]
+CMD ["spool-for-plex", "--port", "8787"]

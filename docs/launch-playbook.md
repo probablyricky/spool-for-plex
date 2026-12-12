@@ -41,9 +41,11 @@ An App Store product would require Apple developer enrollment, app review, nativ
 
 ### Recommended offer
 
-**Beta price:** `$19` one-time for personal use  
-**Launch coupon:** `SPOOLBETA` for `$12` first 25 buyers  
-**Future regular price:** `$29` one-time or `$19/year` if ongoing updates/support become the promise
+**Beta price:** `$7.99` one-time for personal use
+
+**Free tier:** a separate `$0` compatibility checklist product for email capture and expectation-setting
+
+**Future regular price:** revisit after beta evidence; do not promise ongoing updates unless support becomes a real commitment
 
 Rationale: this is a niche power-user utility. A low-friction beta price tests demand without overpromising. Do not start with a subscription unless you commit to continuous updates and support.
 
@@ -56,7 +58,7 @@ Exact setup:
 1. Create a Gumroad account.
 2. Complete payout, tax, and identity verification. This is the part that may take longest, so do it first.
 3. Create a product named **Spool for Plex — beta**.
-4. Price it at `$19`.
+4. Price it at `$7.99`.
 5. Upload the release zip built with:
 
    ```bash
@@ -68,7 +70,7 @@ Exact setup:
    > Turn your phone into a private, spoiler-safe second screen for Plex or Jellyfin. Ask what happened, who that actor is, what they said, or how much is left — without risking the ending. Local-first setup, no account, no analytics, no media-library upload. Beta includes Docker setup, guided browser onboarding, mobile PWA install, Plex + Jellyfin support, optional local AI recaps, and optional sensitive-content lookups.
 
 7. Refund policy for beta: “If you cannot get it running after following the guide and one support exchange, email within 14 days for a refund.”
-8. Create discount code `SPOOLBETA` for the first 25 buyers.
+8. Do not create a launch coupon by default; the `$7.99` beta price is already intentionally low.
 9. Test the entire checkout yourself with a real card, then refund the test order if needed.
 10. Save the public checkout link.
 
@@ -98,14 +100,14 @@ Do not pay for ads before the first 10 organic/beta sales.
 - Finish PR review and merge only after checks pass.
 - Build the release zip.
 - Record a 60–90 second phone demo.
-- Prepare three screenshots: setup wizard, idle/install screen, active second screen.
-- Create the Gumroad product but keep it private/draft until the final build is uploaded.
+- Use the ready-to-paste copy and screenshots in `docs/gumroad/`.
+- Create the paid product and separate free compatibility-checklist product but keep both private/draft until the final build is uploaded.
 
 ### Tomorrow morning
 
 1. Merge the reviewed PR.
 2. Tag/build release `0.1.0-beta.1`.
-3. Upload the zip to Gumroad.
+3. Upload the verified zip to Gumroad and compare the buyer-download hash with the `.sha256` file.
 4. Buy it yourself end-to-end.
 5. Time the setup from zip download to working second screen. If it takes over 15 minutes, simplify the guide before posting publicly.
 6. Post in places where self-hosted/media-server users already gather, following each community’s self-promotion rules.

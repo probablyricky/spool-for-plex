@@ -1346,6 +1346,19 @@ class CompanionBroker:
         }
 
 
+def docker_container_bind_host() -> str:
+    """Return the container's primary IPv4 address, or loopback when it cannot be known."""
+    try:
+        infos = socket.getaddrinfo(socket.gethostname(), None, family=socket.AF_INET, type=socket.SOCK_STREAM)
+    except OSError:
+        return "127.0.0.1"
+    for info in infos:
+        address = str(info[4][0])
+        if address and not address.startswith("127."):
+            return address
+    return "127.0.0.1"
+
+
 def default_app_dir() -> Path:
     override = os.environ.get("SPOOL_DATA_DIR")
     if override:
@@ -1380,6 +1393,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     signal.signal(signal.SIGTERM, request_stop)
     if args.host:
         broker.config["web_host"] = args.host
+    elif os.environ.get("SPOOL_IN_DOCKER") and str(broker.config.get("web_host") or "127.0.0.1") == "127.0.0.1":
+        broker.config["web_host"] = docker_container_bind_host()
     if args.port is not None:
         broker.config["web_port"] = args.port
     if args.once:

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from spool_for_plex.broker import CompanionBroker, setup_logging
+from spool_for_plex.broker import CompanionBroker, docker_container_bind_host, setup_logging
 from spool_for_plex.forwarder import NullForwarder, WebhookForwarder
 from spool_for_plex.models import PlaybackState
 from spool_for_plex.telegram import extract_interaction
@@ -820,6 +820,16 @@ class DockerWebUrlTests(unittest.TestCase):
             result = broker.handle_web_action("question", {"question": "Why did that happen?"})
             self.assertFalse(result["ok"])
             self.assertIn("automation webhook", result["message"])
+
+
+    def test_docker_container_bind_host_prefers_non_loopback_ipv4(self):
+        infos = [(None, None, None, None, ("172.18.0.2", 0)), (None, None, None, None, ("127.0.0.1", 0))]
+        with mock.patch("socket.getaddrinfo", return_value=infos):
+            self.assertEqual(docker_container_bind_host(), "172.18.0.2")
+
+    def test_docker_container_bind_host_falls_back_to_loopback(self):
+        with mock.patch("socket.getaddrinfo", side_effect=OSError("no address")):
+            self.assertEqual(docker_container_bind_host(), "127.0.0.1")
 
 
 
